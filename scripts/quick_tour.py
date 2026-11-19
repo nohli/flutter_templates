@@ -2,6 +2,7 @@
 """Run one UI Templates tour on a new headless mobile device."""
 import argparse
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import tarfile
 import tempfile
 import time
 import uuid
@@ -20,6 +22,7 @@ SOURCE = Path(__file__).resolve().parents[1]
 TARGET = 'integration_test/quick_tour_test.dart'
 SIM = ['xcrun', 'simctl']
 REPORTS = Path.home() / 'Library/Logs/DiagnosticReports'
+IPHONE_RUNTIME = 'com.apple.CoreSimulator.SimRuntime.iOS-27-2'
 
 
 def run(*args, timeout=180, **kwargs):
@@ -30,7 +33,17 @@ def output(*args, **kwargs):
     return run(*args, stdout=subprocess.PIPE, text=True, **kwargs).stdout.strip()
 
 
-def prepare_project(src, apple):
+def prepare_project(src, apple, iphone_revision=None):
+    if iphone_revision:
+        # Exclude edits and generated files from concurrent device tours
+        archive = subprocess.check_output(['git', '-C', SOURCE, 'archive', iphone_revision, '--',
+                                           'lib', 'assets', 'shaders', 'ios', 'integration_test', 'test_driver',
+                                           '.fvmrc', 'pubspec.yaml', 'pubspec.lock', 'l10n.yaml', 'analysis_options.yaml'])
+        with tarfile.open(fileobj=io.BytesIO(archive)) as source:
+            source.extractall(src, filter='data')
+        run('fvm', 'flutter', 'pub', 'get', '--offline', cwd=src)
+        return
+
     files = subprocess.check_output(['git', '-C', SOURCE, 'ls-files', '-co', '--exclude-standard', '-z'])
     for raw in files.split(b'\0'):
         if not raw:
@@ -72,11 +85,50 @@ def verify_images(dest, state):
     state.setdefault('failed_screens', []).extend(invalid)
 
 
-def await_driver(proc, dest, root, device, apple, adb):
+def check_iphone_disk(path):
+    free = shutil.disk_usage(path).free
+    if free < 13_000_000_000:
+        raise RuntimeError(f'iPhone tour stopped to protect the 12 GB floor: {free} bytes free')
+    return free
+
+
+def stop_process(proc):
+    if proc.poll() is None:
+        os.killpg(proc.pid, signal.SIGTERM)
+        try:
+            proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait(timeout=10)
+
+
+def iphone_build(command, src, log):
+    deadline = time.monotonic() + 900
+    with log.open('a') as stream:
+        proc = subprocess.Popen(command, cwd=src, stdout=stream, stderr=subprocess.STDOUT,
+                                start_new_session=True)
+        try:
+            while proc.poll() is None:
+                check_iphone_disk(src)
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f'iPhone build exceeded its deadline: {command[0]}')
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    pass
+            if proc.returncode:
+                raise subprocess.CalledProcessError(proc.returncode, command)
+        finally:
+            stop_process(proc)
+
+
+def await_driver(proc, dest, root, device, apple, adb, iphone):
     deadline = time.monotonic() + 420
     share_saved = False
     container = None
     while proc.poll() is None:
+        if iphone:
+            check_iphone_disk(root)
         if time.monotonic() > deadline:
             raise TimeoutError('Flutter drive exceeded its deadline')
         if not share_saved:
@@ -127,7 +179,8 @@ def run_tour(platform, dest):
     src = root / 'app'
     src.mkdir()
     apple = platform in ('iphone', 'ipad')
-    name = 'UI Templates tour ' + uuid.uuid4().hex[:7]
+    iphone = platform == 'iphone'
+    name = ('UI Templates iPhone tour ' if iphone else 'UI Templates tour ') + uuid.uuid4().hex[:7]
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Library/Android/sdk'))
     adb = [str(sdk / 'platform-tools/adb')]
     manager = sdk / 'cmdline-tools/latest/bin/avdmanager'
@@ -142,10 +195,14 @@ def run_tour(platform, dest):
     def crash_buffer():
         return output(*adb, 'logcat', '-b', 'crash', '-d', '-v', 'epoch', timeout=10)
     try:
-        prepare_project(src, apple)
+        if iphone:
+            state['free_before_setup'] = check_iphone_disk(root)
+            state['source_revision'] = output('git', '-C', SOURCE, 'rev-parse', 'HEAD')
+            save()
+        prepare_project(src, apple, state.get('source_revision'))
         if apple:
-            runtime = 'com.apple.CoreSimulator.SimRuntime.iOS-18-6'
-            model = 'iPhone 16' if platform == 'iphone' else 'iPad (A16)'
+            runtime = IPHONE_RUNTIME if iphone else 'com.apple.CoreSimulator.SimRuntime.iOS-18-6'
+            model = 'iPhone 16' if iphone else 'iPad (A16)'
             device = output(*SIM, 'create', name, model, runtime)
             state.update(device=device, runtime=runtime, device_set=str(Path.home() / 'Library/Developer/CoreSimulator/Devices'))
             save()
@@ -203,11 +260,20 @@ def run_tour(platform, dest):
         save()
         build_start = time.monotonic()
         defines = ['--dart-define-from-file=' + str(SOURCE / '.env')] if (SOURCE / '.env').is_file() else []
-        run('fvm', 'flutter', 'build', *build, '--debug', '--no-pub', '-t', TARGET, *defines, cwd=src, env=env, timeout=900)
+        flutter_build = ['fvm', 'flutter', 'build', *build, '--debug', '--no-pub', '-t', TARGET, *defines]
+        if iphone:
+            iphone_build(flutter_build, src, dest / 'build.log')
+        else:
+            run(*flutter_build, cwd=src, env=env, timeout=900)
         if apple:
-            run('xcodebuild', '-quiet', '-jobs', '2', '-workspace', 'ios/Runner.xcworkspace', '-scheme', 'Runner', '-configuration', 'Debug',
-                '-destination', 'id=' + device, '-derivedDataPath', root / 'DerivedData', 'BUILD_DIR=' + str(src / 'build/ios'),
-                'ONLY_ACTIVE_ARCH=YES', 'build', cwd=src, env=env, timeout=900)
+            xcode_build = ['xcodebuild', '-quiet', '-jobs', '2', '-workspace', 'ios/Runner.xcworkspace',
+                           '-scheme', 'Runner', '-configuration', 'Debug', '-destination', 'id=' + device,
+                           '-derivedDataPath', root / 'DerivedData', 'BUILD_DIR=' + str(src / 'build/ios'),
+                           'ONLY_ACTIVE_ARCH=YES', 'build']
+            if iphone:
+                iphone_build(xcode_build, src, dest / 'build.log')
+            else:
+                run(*xcode_build, cwd=src, env=env, timeout=900)
         state['build_s'] = round(time.monotonic() - build_start, 2)
         state['screen'] = 'launch'
         save()
@@ -221,21 +287,17 @@ def run_tour(platform, dest):
                 cwd=src, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
             )
             try:
-                result = await_driver(proc, dest, root, device, apple, adb)
+                result = await_driver(proc, dest, root, device, apple, adb, iphone)
             finally:
-                if proc.poll() is None:
-                    os.killpg(proc.pid, signal.SIGTERM)
-                    try:
-                        proc.wait(timeout=15)
-                    except subprocess.TimeoutExpired:
-                        os.killpg(proc.pid, signal.SIGKILL)
-                        proc.wait(timeout=10)
+                stop_process(proc)
         if result:
             raise RuntimeError('Flutter drive failed (see runner.log)')
     finally:
         try:
             log = dest / 'runner.log'
             data = src / 'build/integration_response_data.json'
+            if iphone and data.is_file():
+                shutil.copy2(data, dest / 'response.json')
             report = json.loads(data.read_text()) if data.is_file() else {}
             if device and log.exists():
                 export_start = time.monotonic()

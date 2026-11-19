@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:templates/app/app_drawer.dart';
 import 'package:templates/app/app_identity.dart';
 import 'package:templates/features/gallery/models/template_gallery_item.dart';
+import 'package:templates/features/templates/fitness_app/my_diary/meals_list_view.dart';
 import 'package:templates/features/templates/fitness_app/my_diary/my_diary_screen.dart';
 import 'package:templates/features/templates/fitness_app/training/training_screen.dart';
 import 'package:templates/features/templates/private_messenger/widgets/private_conversation_tile.dart';
@@ -131,6 +132,10 @@ void main() {
               },
             ),
           );
+          if (name == 'fitness-diary') {
+            // All meal cards share a separate entrance controller
+            await ready(find.byWidgetPredicate((widget) => widget is MealsView && widget.animation.isCompleted));
+          }
         } else {
           await settleTransitions();
         }

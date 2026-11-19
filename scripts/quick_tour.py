@@ -423,9 +423,26 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('platform', choices=['iphone', 'android-phone', 'ipad', 'android-tablet'])
     parser.add_argument('output', type=Path)
+    parser.add_argument('--resume-android-tablet', type=Path, metavar='SCREEN_NAMES_JSON',
+                        help='Capture the named missing screens before the full Android tablet tour')
     args = parser.parse_args()
+    screens = None
+    if args.resume_android_tablet:
+        if args.platform != 'android-tablet':
+            parser.error('--resume-android-tablet requires android-tablet')
+        screens = json.loads(args.resume_android_tablet.read_text())
+        if (not isinstance(screens, list) or not screens or
+                not all(isinstance(name, str) and re.fullmatch(r'[a-z0-9-]+', name) for name in screens) or
+                len(set(screens)) != len(screens)):
+            parser.error('Provide a JSON array of distinct screenshot names')
+        screens = sorted(screens)
     def stop(signum, frame):
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
-    run_tour(args.platform, args.output.resolve())
+    if args.platform == 'android-tablet':
+        from quick_tour_tablet import run_tablet
+
+        run_tablet(args.output.resolve(), screens)
+    else:
+        run_tour(args.platform, args.output.resolve())

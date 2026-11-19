@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:templates/app/app_drawer.dart';
 import 'package:templates/app/app_identity.dart';
 import 'package:templates/features/gallery/models/template_gallery_item.dart';
 import 'package:templates/features/templates/fitness_app/my_diary/my_diary_screen.dart';
@@ -30,17 +32,27 @@ class _TourMailHandler extends UrlLauncherPlatform {
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final tabletRequest = File('${Directory.systemTemp.path}/quick-tour-tablet.json');
+  final tabletSelection = Platform.isAndroid && tabletRequest.existsSync()
+      ? (jsonDecode(tabletRequest.readAsStringSync()) as List?)?.cast<String>().toSet()
+      : null;
+  final isTabletTour = Platform.isAndroid && tabletRequest.existsSync();
   final navigation = Stopwatch();
   final captures = Stopwatch();
   final names = <String>[];
   tearDownAll(() {
     binding.reportData = {
       'screens': names,
+      if (isTabletTour) ...{
+        'tablet_selection': tabletSelection?.toList(),
+        'cases': binding.results.map((name, result) => MapEntry(name, result == 'success')),
+      },
       'navigation_ms': navigation.elapsedMilliseconds - captures.elapsedMilliseconds,
       'capture_ms': captures.elapsedMilliseconds,
     };
   });
   for (final item in <TemplateGalleryItem?>[null, ...TemplateGalleryItem.items]) {
+    if (tabletSelection != null && item?.destination == TemplateGalleryDestination.languageLearning) continue;
     testWidgets('tour ${item?.destination.name ?? 'gallery and support'}', (tester) async {
       navigation.start();
       addTearDown(navigation.stop);
@@ -126,12 +138,14 @@ void main() {
         final frame = binding.endOfFrame;
         await tester.pump();
         await frame;
-        captures.start();
-        final bytes = await binding.takeScreenshot('frame');
-        await File('${directory.path}/$name.png').writeAsBytes(bytes, flush: true);
-        binding.reportData?.remove('screenshots');
-        captures.stop();
-        names.add(name);
+        if (tabletSelection == null || tabletSelection.contains(name)) {
+          captures.start();
+          final bytes = await binding.takeScreenshot('frame');
+          await File('${directory.path}/$name.png').writeAsBytes(bytes, flush: true);
+          binding.reportData?.remove('screenshots');
+          captures.stop();
+          names.add(name);
+        }
         if (notice.evaluate().isNotEmpty) await gone(find.byType(SnackBar));
       }
 
@@ -149,9 +163,19 @@ void main() {
       final grid = find.byType(GridView);
       final field = find.byType(TextField);
       final drawer = tip('Open navigation menu');
-      Future<void> section(String name, String label, Finder target) async {
+      final drawerPanel = find.byType(AppDrawer);
+      Finder drawerItem(String label) =>
+          isTabletTour ? find.descendant(of: drawerPanel, matching: text(label)) : text(label);
+      Future<void> openDrawer() async {
         await tap(drawer);
-        await visit(name, text(label), target);
+        if (isTabletTour) {
+          await ready(find.byWidgetPredicate((widget) => widget is AppDrawer && widget.drawerAnimation.isCompleted));
+        }
+      }
+
+      Future<void> section(String name, String label, Finder target) async {
+        await openDrawer();
+        await visit(name, drawerItem(label), target);
       }
 
       await binding.convertFlutterSurfaceToImage();
@@ -159,8 +183,11 @@ void main() {
         await shot('gallery', tip('Show one column'));
         await visit('gallery-single-column', tip('Show one column'), tip('Show multiple columns'));
         await tap(tip('Show multiple columns'));
-        await visit('navigation-menu', drawer, text('Help'));
-        await visit('help', text('Help'), text('How can we help you?'));
+        if (isTabletTour) await ready(tip('Show one column'));
+        starting('navigation-menu');
+        await openDrawer();
+        await shot('navigation-menu', drawerItem('Help'));
+        await visit('help', drawerItem('Help'), text('How can we help you?'));
 
         // Keep external handlers closed while exercising the actual app recovery UI.
         final messenger = tester.binding.defaultBinaryMessenger;
@@ -219,8 +246,8 @@ void main() {
         }
         await gone(licensePage);
         await ready(drawer);
-        await tap(drawer);
-        await tap(text('Home'));
+        await openDrawer();
+        await tap(drawerItem('Home'));
         await visit('appearance-menu', tip('Appearance: System'), key('appearance-system'));
         await tap(key('appearance-system'));
         await gone(key('appearance-system'));
@@ -354,6 +381,7 @@ void main() {
     });
   }
 
+  if (tabletSelection != null) return;
   testWidgets('tour native share sheet', (tester) async {
     navigation.start();
     addTearDown(navigation.stop);

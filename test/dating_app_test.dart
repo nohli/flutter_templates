@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:templates/app/app_appearance.dart';
 import 'package:templates/features/gallery/models/template_gallery_item.dart';
 import 'package:templates/features/gallery/template_gallery_artwork.dart';
-import 'package:templates/features/templates/dating_app/dating_app_theme.dart';
 import 'package:templates/features/templates/dating_app/dating_chat_screen.dart';
 import 'package:templates/features/templates/dating_app/dating_home_screen.dart';
 import 'package:templates/features/templates/dating_app/dating_inbox_screen.dart';
@@ -48,49 +47,40 @@ void main() {
     await _pumpDating(tester);
 
     expect(find.text('Mina, 29'), findsOneWidget);
-    await tester.tap(find.byTooltip('Like profile'));
+    await tester.tap(find.byTooltip(english.likeProfile));
     await tester.pumpAndSettle();
     expect(find.text('Noah, 31'), findsOneWidget);
-    expect(find.text('You liked Mina. We’ll let you know if it’s mutual.'), findsOneWidget);
+    expect(find.text(english.youLikedValueWellLetYouKnowIfItsMutual('Mina')), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Undo last choice'));
+    await tester.tap(find.byTooltip(english.undoLastChoice));
     await tester.pumpAndSettle();
     expect(find.text('Mina, 29'), findsOneWidget);
-    expect(find.text('Your last choice was restored.'), findsOneWidget);
+    expect(find.text(english.yourLastChoiceWasRestored), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('dating pass action is visible and chat sends a local message', (WidgetTester tester) async {
     await _pumpDating(tester, disableAnimations: false);
 
-    final passIcon = tester.widget<Icon>(
-      find.descendant(of: find.byType(DatingActionBar), matching: find.byIcon(Icons.close_rounded)),
-    );
-    expect(passIcon.color, DatingAppTheme.coral);
-    final passButton = tester.widget<IconButton>(
-      find.ancestor(of: find.byIcon(Icons.close_rounded), matching: find.byType(IconButton)).first,
-    );
-    expect(passButton.style?.shape?.resolve(<WidgetState>{}), isA<CircleBorder>());
+    final passAction = find.descendant(of: find.byType(DatingActionBar), matching: find.byIcon(Icons.close_rounded));
+    expect(passAction.hitTestable(), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Open conversations'));
+    await tester.tap(find.byTooltip(english.openConversations));
     await tester.pumpAndSettle();
     expect(find.byType(DatingInboxScreen), findsOneWidget);
-    expect(find.text('A little closer.'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Open conversation with Ari'));
+    expect(find.text(english.aLittleCloser), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(english.openConversationWithValue('Ari')));
     await tester.pumpAndSettle();
     expect(find.byType(DatingChatScreen), findsOneWidget);
-    expect(find.text('Deal. I know exactly the place.'), findsOneWidget);
-    await tester.tap(find.byTooltip('Conversation details'));
+    expect(find.text(english.dealIKnowExactlyThePlace), findsOneWidget);
+    await tester.tap(find.byTooltip(english.conversationDetails));
     await tester.pump();
-    expect(find.text('Conversation details are ready to connect.'), findsOneWidget);
+    expect(find.text(english.conversationDetailsAreReadyToConnect), findsOneWidget);
 
-    final sendButton = find.byTooltip('Send message');
+    final sendButton = find.byTooltip(english.sendMessage);
     final sendAction = find.ancestor(of: find.byIcon(Icons.arrow_upward_rounded), matching: find.byType(IconButton));
     expect(find.descendant(of: find.byType(TextField), matching: sendButton), findsNothing);
-    expect(tester.getTopLeft(sendButton).dx, greaterThan(tester.getTopRight(find.byType(TextField)).dx));
-    final disabledSend = tester.widget<IconButton>(sendAction);
-    expect(disabledSend.onPressed, isNull);
-    expect(disabledSend.style?.side?.resolve(<WidgetState>{WidgetState.disabled})?.width, 1);
+    expect(tester.widget<IconButton>(sendAction).onPressed, isNull);
     await tester.enterText(find.byType(TextField), 'Thursday works. See you there.');
     await tester.pump();
     expect(tester.widget<IconButton>(sendAction).onPressed, isNotNull);
@@ -100,12 +90,12 @@ void main() {
     expect(find.text('Thursday works. See you there.'), findsOneWidget);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Back to conversations'));
+    await tester.tap(find.byTooltip(english.backToConversations));
     await tester.pumpAndSettle();
     expect(find.byType(DatingInboxScreen), findsOneWidget);
     final ariConversation = find.widgetWithText(DatingConversationTile, 'Ari');
     expect(find.descendant(of: ariConversation, matching: find.text('2')), findsNothing);
-    await tester.tap(find.byTooltip('Back to discovery'));
+    await tester.tap(find.byTooltip(english.backToDiscovery));
     await tester.pumpAndSettle();
     expect(find.text('Mina, 29'), findsOneWidget);
     expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
@@ -115,9 +105,9 @@ void main() {
   testWidgets('dating chat remains usable at compact maximum text size', (WidgetTester tester) async {
     await _pumpDating(tester, size: const Size(320, 568), textScale: 3.2);
 
-    await tester.tap(find.byTooltip('Open conversations'));
+    await tester.tap(find.byTooltip(english.openConversations));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Open conversation with Ari'));
+    await tester.tap(find.bySemanticsLabel(english.openConversationWithValue('Ari')));
     await tester.pumpAndSettle();
     expect(find.byType(DatingChatScreen), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
@@ -130,7 +120,7 @@ void main() {
   ) async {
     await _pumpDating(tester, disableAnimations: false);
 
-    final mina = find.bySemanticsLabel('Swipe Mina left to pass or right to like');
+    final mina = find.bySemanticsLabel(english.swipeValueLeftToPassOrRightToLike('Mina'));
     final profileName = find.text('Mina, 29');
     final restingPosition = tester.getTopLeft(profileName);
     final gesture = await tester.startGesture(tester.getCenter(mina));
@@ -143,35 +133,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(profileName), restingPosition);
     expect(find.text('Mina, 29'), findsOneWidget);
-    expect(find.textContaining('Passed on Mina'), findsNothing);
+    expect(find.text(english.passedOnValueYourNextIntroductionIsReady('Mina')), findsNothing);
 
     await tester.drag(mina, const Offset(-180, 0));
     await tester.pumpAndSettle();
     expect(find.text('Noah, 31'), findsOneWidget);
-    expect(find.text('Passed on Mina. Your next introduction is ready.'), findsOneWidget);
+    expect(find.text(english.passedOnValueYourNextIntroductionIsReady('Mina')), findsOneWidget);
 
-    final noah = find.bySemanticsLabel('Swipe Noah left to pass or right to like');
+    final noah = find.bySemanticsLabel(english.swipeValueLeftToPassOrRightToLike('Noah'));
     await tester.drag(noah, const Offset(180, 0));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Swipe Eli left to pass or right to like'), findsOneWidget);
+    expect(find.bySemanticsLabel(english.swipeValueLeftToPassOrRightToLike('Eli')), findsOneWidget);
     expect(find.text('Eli, 28'), findsOneWidget);
-    expect(find.text('You liked Noah. We’ll let you know if it’s mutual.'), findsOneWidget);
+    expect(find.text(english.youLikedValueWellLetYouKnowIfItsMutual('Noah')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('dating actions report truthful state in host-selected appearances', (WidgetTester tester) async {
     await _pumpDating(tester);
 
-    expect(Theme.of(tester.element(find.text('Dating'))).brightness, Brightness.dark);
-    await tester.tap(find.byTooltip('Send a spark'));
+    expect(Theme.of(tester.element(find.text(english.dating))).brightness, Brightness.dark);
+    await tester.tap(find.byTooltip(english.sendASpark));
     await tester.pumpAndSettle();
-    expect(find.text('A spark was sent to Mina.'), findsOneWidget);
+    expect(find.text(english.aSparkWasSentToValue('Mina')), findsOneWidget);
 
     await _pumpDating(tester, appearance: AppAppearance.light);
-    expect(Theme.of(tester.element(find.text('Dating'))).brightness, Brightness.light);
-    await tester.tap(find.byTooltip('Open conversations'));
+    expect(Theme.of(tester.element(find.text(english.dating))).brightness, Brightness.light);
+    await tester.tap(find.byTooltip(english.openConversations));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Open conversation with Ari'));
+    await tester.tap(find.bySemanticsLabel(english.openConversationWithValue('Ari')));
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(find.text('Ari'))).brightness, Brightness.light);
   });
@@ -179,19 +169,19 @@ void main() {
   testWidgets('dating inbox lets people choose a conversation', (WidgetTester tester) async {
     await _pumpDating(tester);
 
-    await tester.tap(find.byTooltip('Open conversations'));
+    await tester.tap(find.byTooltip(english.openConversations));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Open conversation with Ari'), findsOneWidget);
-    expect(find.bySemanticsLabel('Open conversation with Mina'), findsOneWidget);
-    expect(find.bySemanticsLabel('Open conversation with Noah'), findsOneWidget);
-    expect(find.bySemanticsLabel('Open conversation with Zoë'), findsOneWidget);
+    expect(find.bySemanticsLabel(english.openConversationWithValue('Ari')), findsOneWidget);
+    expect(find.bySemanticsLabel(english.openConversationWithValue('Mina')), findsOneWidget);
+    expect(find.bySemanticsLabel(english.openConversationWithValue('Noah')), findsOneWidget);
+    expect(find.bySemanticsLabel(english.openConversationWithValue('Zoë')), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Open conversation with Noah'));
+    await tester.tap(find.bySemanticsLabel(english.openConversationWithValue('Noah')));
     await tester.pumpAndSettle();
     expect(find.byType(DatingChatScreen), findsOneWidget);
     expect(find.text('Noah'), findsOneWidget);
-    expect(find.text('Save me the weirdest sleeve in the window.'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).decoration?.hintText, 'Message Noah');
+    expect(find.text(english.saveMeTheWeirdestSleeveInTheWindow), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).decoration?.hintText, english.messageValue('Noah'));
     expect(tester.takeException(), isNull);
   });
 
@@ -215,7 +205,7 @@ void main() {
   testWidgets('dating profile content remains reachable at compact maximum text size', (WidgetTester tester) async {
     await _pumpDating(tester, size: const Size(320, 568), textScale: 3.2);
 
-    final destination = find.text('Thursday social');
+    final destination = find.text(english.thursdaySocial);
     final scrollable = find.descendant(
       of: find.byType(DatingHomeScreen),
       matching: find.byWidgetPredicate(

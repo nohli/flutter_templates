@@ -6,6 +6,7 @@ import 'package:templates/app/app_appearance.dart';
 import 'package:templates/features/templates/channel_messenger/channel_detail_screen.dart';
 import 'package:templates/features/templates/channel_messenger/channel_messenger_home_screen.dart';
 import 'package:templates/features/templates/channel_messenger/channel_messenger_theme.dart';
+import 'package:templates/l10n/localizations.dart';
 
 import 'localized_test_app.dart';
 
@@ -28,14 +29,14 @@ void main() {
     await tester.pumpWidget(const LocalizedTestApp(home: ChannelMessengerHomeScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Studio Crew'), findsOneWidget);
-    await tester.tap(find.ancestor(of: find.text('Channels').last, matching: find.byType(InkWell)));
+    expect(find.text(english.studioCrew), findsOneWidget);
+    await tester.tap(find.ancestor(of: find.text(english.channels).last, matching: find.byType(InkWell)));
     await tester.pumpAndSettle();
-    expect(find.text('Design Dispatch'), findsOneWidget);
-    expect(find.text('City Signals'), findsOneWidget);
-    expect(find.text('Studio Crew'), findsNothing);
+    expect(find.text(english.designDispatch), findsOneWidget);
+    expect(find.text(english.citySignals), findsOneWidget);
+    expect(find.text(english.studioCrew), findsNothing);
 
-    await tester.tap(find.text('Design Dispatch'));
+    await tester.tap(find.text(english.designDispatch));
     await tester.pumpAndSettle();
     expect(find.byType(ChannelDetailScreen), findsOneWidget);
     expect(find.text('127'), findsOneWidget);
@@ -46,24 +47,25 @@ void main() {
     await tester.tap(reaction.hitTestable());
     await tester.pump();
     expect(find.text('128'), findsOneWidget);
-    await tester.tap(find.text('Subscribed'));
+    await tester.tap(find.text(english.subscribed));
     await tester.pump();
-    expect(find.text('Subscribe'), findsOneWidget);
+    expect(find.text(english.subscribe), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('a French group translates its details and message composer', (tester) async {
+    final french = lookupAppLocalizations(const Locale('fr'));
     await tester.pumpWidget(const LocalizedTestApp(locale: Locale('fr'), home: ChannelMessengerHomeScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('L’équipe de l’atelier'));
+    await tester.tap(find.text(french.studioCrew));
     await tester.pumpAndSettle();
 
-    expect(find.text('5 membres · 3 en ligne'), findsOneWidget);
-    expect(find.text('Le prototype est prêt à être essayé'), findsOneWidget);
-    expect(find.text('J’ai terminé les animations. Dis-moi ce qui te semble trop lent.'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).decoration?.hintText, 'Message');
-    expect(find.byTooltip('Envoyer le message'), findsOneWidget);
-    expect(find.text('5 members · 3 online'), findsNothing);
+    expect(find.text(french.sample5Members3Online), findsOneWidget);
+    expect(find.text(french.thePrototypeIsReadyToTry), findsOneWidget);
+    expect(find.text(french.iAddedTheFinalMotionPassTellMeWhatFeels), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).decoration?.hintText, french.message);
+    expect(find.byTooltip(french.sendMessage), findsOneWidget);
+    expect(find.text(english.sample5Members3Online), findsNothing);
     await tester.enterText(find.byType(TextField), 'Mon message');
     expect(find.text('Mon message'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -73,24 +75,24 @@ void main() {
     await tester.pumpWidget(const LocalizedTestApp(home: ChannelMessengerHomeScreen()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('New message'));
+    await tester.tap(find.byTooltip(english.newMessage));
     await tester.pumpAndSettle();
-    expect(find.text('Start a conversation'), findsOneWidget);
-    expect(find.text('New group'), findsOneWidget);
-    expect(find.text('New channel'), findsOneWidget);
+    expect(find.text(english.startAConversation), findsOneWidget);
+    expect(find.text(english.newGroup), findsOneWidget);
+    expect(find.text(english.newChannel), findsOneWidget);
   });
 
   testWidgets('channel messenger follows its requested dark appearance', (WidgetTester tester) async {
     await tester.pumpWidget(const LocalizedTestApp(home: ChannelMessengerHomeScreen(appearance: AppAppearance.dark)));
     await tester.pump();
 
-    expect(Theme.of(tester.element(find.text('Channels').first)).brightness, Brightness.dark);
+    expect(Theme.of(tester.element(find.text(english.channels).first)).brightness, Brightness.dark);
 
-    await tester.tap(find.ancestor(of: find.text('Channels').last, matching: find.byType(InkWell)));
+    await tester.tap(find.ancestor(of: find.text(english.channels).last, matching: find.byType(InkWell)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Design Dispatch'));
+    await tester.tap(find.text(english.designDispatch));
     await tester.pumpAndSettle();
-    expect(Theme.of(tester.element(find.text('12.8K subscribers'))).brightness, Brightness.dark);
+    expect(Theme.of(tester.element(find.text(english.sample128KSubscribers))).brightness, Brightness.dark);
   });
 }
 

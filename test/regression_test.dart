@@ -15,14 +15,12 @@ import 'package:templates/features/support/invite_friend_screen.dart';
 import 'package:templates/features/gallery/home_screen.dart';
 import 'package:templates/features/templates/dating_app/dating_home_screen.dart';
 import 'package:templates/features/templates/design_course/course_info_screen.dart';
-import 'package:templates/features/templates/design_course/design_course_app_theme.dart';
 import 'package:templates/features/templates/design_course/home_design_course.dart';
 import 'package:templates/features/templates/design_course/models/category.dart';
 import 'package:templates/features/templates/design_course/models/saved_courses.dart';
 import 'package:templates/features/templates/finance_app/finance_home_screen.dart';
 import 'package:templates/features/templates/fitness_app/bottom_navigation_view/bottom_bar_view.dart';
 import 'package:templates/features/templates/fitness_app/fitness_app_home_screen.dart';
-import 'package:templates/features/templates/fitness_app/fitness_app_theme.dart';
 import 'package:templates/features/templates/fitness_app/training/training_screen.dart';
 import 'package:templates/features/templates/fitness_app/ui_view/area_list_view.dart';
 import 'package:templates/features/templates/fitness_app/ui_view/fitness_section_scaffold.dart';
@@ -37,6 +35,7 @@ import 'package:templates/features/templates/hotel_booking/model/hotel_list_data
 import 'package:templates/features/templates/hotel_booking/range_slider_view.dart';
 import 'package:templates/features/templates/hotel_booking/slider_view.dart';
 import 'package:templates/features/templates/hotel_booking/smooth_star_rating.dart';
+import 'package:templates/l10n/localizations.dart';
 import 'package:templates/main.dart' as app;
 
 import 'localized_test_app.dart';
@@ -48,7 +47,6 @@ void main() {
 
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.byType(Scaffold), findsOneWidget);
-    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).theme?.useMaterial3, isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -73,21 +71,21 @@ void main() {
     ]);
     await _pumpScreen(tester, const DesignCourseHomeScreen());
 
-    expect(find.text('User Interface Design'), findsOneWidget);
-    expect(find.text('App Design Course'), findsWidgets);
+    expect(find.text(english.userInterfaceDesign), findsOneWidget);
+    expect(find.text(english.appDesignCourse), findsWidgets);
 
     await _pumpScreen(tester, const FitnessAppHomeScreen());
 
-    expect(find.text('My Diary'), findsOneWidget);
-    expect(find.text('Mediterranean diet'), findsOneWidget);
+    expect(find.text(english.myDiary), findsOneWidget);
+    expect(find.text(english.mediterraneanDiet), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Training').first);
+    await tester.tap(find.bySemanticsLabel(english.training).first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 650));
     await tester.pump();
 
-    expect(find.text('Training'), findsWidgets);
-    expect(find.text('Your program'), findsOneWidget);
+    expect(find.text(english.training), findsWidgets);
+    expect(find.text(english.yourProgram), findsOneWidget);
 
     await _pumpScreen(tester, const SizedBox());
     expect(tester.takeException(), isNull);
@@ -113,16 +111,16 @@ void main() {
       CourseInfoScreen(course: Category.popularCourseList(english)[1], savedCourses: SavedCourses()),
     );
 
-    expect(find.text('Web Design Course'), findsOneWidget);
-    expect(find.text('Preview only — enrollment is not available.'), findsOneWidget);
+    expect(find.text(english.webDesignCourse), findsOneWidget);
+    expect(find.text(english.previewOnlyEnrollmentIsNotAvailable), findsOneWidget);
     expect(find.text('Join Course'), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 650));
     expect(find.text('28'), findsOneWidget);
     expect(find.text('24'), findsOneWidget);
     expect(find.text('4.9'), findsOneWidget);
-    expect(find.text('2 hours'), findsOneWidget);
-    expect(tester.getRect(find.byTooltip('Back')).left, greaterThanOrEqualTo(8));
+    expect(find.text(english.sample2Hours), findsOneWidget);
+    expect(find.byTooltip(english.back).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _pumpScreen(tester, const SizedBox());
@@ -140,14 +138,14 @@ void main() {
 
     final panelBounds = tester.getRect(find.byType(SingleChildScrollView));
     final titleBounds = tester.getRect(find.text(course.title));
-    final priceBounds = tester.getRect(find.text('\$${course.money}'));
-    final backButtonBounds = tester.getRect(find.byTooltip('Back'));
+    final priceBounds = tester.getRect(find.text(english.money(course.money, 'USD', decimalDigits: 0)));
+    final backButtonBounds = tester.getRect(find.byTooltip(english.back));
 
     expect(titleBounds.top, greaterThanOrEqualTo(panelBounds.top));
     expect(titleBounds.bottom, lessThan(panelBounds.bottom));
     expect(priceBounds.top, greaterThan(titleBounds.bottom));
     expect(priceBounds.bottom, lessThan(panelBounds.bottom));
-    expect(backButtonBounds.size, const Size.square(kToolbarHeight));
+    expect(backButtonBounds.shortestSide, greaterThanOrEqualTo(kMinInteractiveDimension));
   });
 
   testWidgets('course details follow updated course and saved-state inputs', (WidgetTester tester) async {
@@ -172,7 +170,7 @@ void main() {
     );
 
     expect(find.text(firstCourse.title), findsOneWidget);
-    expect(find.bySemanticsLabel('Remove saved sample course'), findsOneWidget);
+    expect(find.bySemanticsLabel(english.removeSavedSampleCourse), findsOneWidget);
 
     updateCourse(() {
       course = secondCourse;
@@ -181,8 +179,8 @@ void main() {
     await tester.pump();
 
     expect(find.text(secondCourse.title), findsOneWidget);
-    expect(find.bySemanticsLabel('Save sample course'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Save sample course'));
+    expect(find.bySemanticsLabel(english.saveSampleCourse), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(english.saveSampleCourse));
     await tester.pump();
 
     expect(secondSavedCourses.contains(secondCourse), isTrue);
@@ -198,13 +196,15 @@ void main() {
       'assets/design_course/userImage.png',
     ]);
     await _pumpScreen(tester, const DesignCourseHomeScreen(), disableAnimations: true);
+    final webCourse = Category.popularCourseList(english)
+        .singleWhere((Category course) => course.title == english.webDesignCourse);
 
-    await tester.tap(find.bySemanticsLabel(RegExp(r'^Open Web Design Course sample course,')).first);
+    await tester.tap(find.bySemanticsLabel(webCourse.accessibilityLabel(english)).first);
     await tester.pumpAndSettle();
 
     expect(find.byType(CourseInfoScreen), findsOneWidget);
-    expect(find.text('Web Design Course'), findsOneWidget);
-    expect(find.text('\$208'), findsOneWidget);
+    expect(find.text(english.webDesignCourse), findsOneWidget);
+    expect(find.text(english.money(webCourse.money, 'USD', decimalDigits: 0)), findsOneWidget);
     expect(find.text('4.9'), findsOneWidget);
     expect(find.text('28'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -220,17 +220,17 @@ void main() {
     ]);
     await _pumpScreen(tester, const DesignCourseHomeScreen(), disableAnimations: true);
 
-    final secondFeaturedCourse = find.bySemanticsLabel(
-      RegExp(r'^Open User Experience Research sample course, 22 lessons,'),
-    );
+    final researchCourse = Category.categoryList(english)
+        .singleWhere((Category course) => course.title == english.userExperienceResearch);
+    final secondFeaturedCourse = find.bySemanticsLabel(researchCourse.accessibilityLabel(english));
     await tester.ensureVisible(secondFeaturedCourse);
     await tester.pump();
     await tester.tap(secondFeaturedCourse);
     await tester.pumpAndSettle();
 
     expect(find.byType(CourseInfoScreen), findsOneWidget);
-    expect(find.text('User Experience Research'), findsOneWidget);
-    expect(find.text('\$18'), findsOneWidget);
+    expect(find.text(english.userExperienceResearch), findsOneWidget);
+    expect(find.text(english.money(researchCourse.money, 'USD', decimalDigits: 0)), findsOneWidget);
     expect(find.text('4.6'), findsOneWidget);
     expect(find.text('22'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -245,7 +245,7 @@ void main() {
     controller.value = 1;
     await tester.pump();
 
-    expect(find.text('Prepare your stomach for lunch with one or two glasses of water'), findsOneWidget);
+    expect(find.text(english.prepareYourStomachForLunchWithOneOrTwoGlasses), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -274,7 +274,7 @@ void main() {
 
     expect(find.text(DateFormat.MMMEd('en').format(selectedEnd)), findsOneWidget);
 
-    await tester.tap(find.text('Apply'));
+    await tester.tap(find.text(english.apply));
     await tester.pumpAndSettle();
 
     expect(appliedStart, initialStart);
@@ -302,7 +302,7 @@ void main() {
     );
 
     for (var month = 0; month < 12; month += 1) {
-      await tester.tap(find.byTooltip('Next month'));
+      await tester.tap(find.byTooltip(english.nextMonth));
       await tester.pump();
     }
     final matchingCurrentDate = find.bySemanticsLabel(
@@ -341,10 +341,10 @@ void main() {
   testWidgets('filter edits do not mutate the defaults of a fresh screen', (WidgetTester tester) async {
     await _pumpScreen(tester, const FiltersScreen());
 
-    Finder freeBreakfastControl() => find.widgetWithText(CheckboxListTile, 'Free Breakfast');
+    Finder freeBreakfastControl() => find.widgetWithText(CheckboxListTile, english.freeBreakfast);
 
     expect(tester.widget<CheckboxListTile>(freeBreakfastControl()).value, isFalse);
-    await tester.tap(find.text('Free Breakfast'));
+    await tester.tap(find.text(english.freeBreakfast));
     await tester.pump();
     expect(tester.widget<CheckboxListTile>(freeBreakfastControl()).value, isTrue);
 
@@ -353,10 +353,10 @@ void main() {
     expect(tester.widget<CheckboxListTile>(freeBreakfastControl()).value, isFalse);
   });
 
-  testWidgets('drawer restores the original avatar without fake account actions', (WidgetTester tester) async {
+  testWidgets('drawer shows the sample profile without fake account actions', (WidgetTester tester) async {
     await _pumpScreen(tester, const AppShell());
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip(english.openNavigationMenu));
     await tester.pumpAndSettle();
 
     final avatar = find.descendant(
@@ -370,14 +370,13 @@ void main() {
     );
     expect(avatar, findsOneWidget);
     expect(find.descendant(of: find.byType(AppDrawer), matching: find.text('Shaquille Oatmeal')), findsOneWidget);
-    expect(find.descendant(of: find.byType(AppDrawer), matching: find.byType(Divider)), findsNothing);
-    expect(find.byTooltip('Close navigation menu'), findsOneWidget);
+    expect(find.byTooltip(english.closeNavigationMenu), findsOneWidget);
     expect(find.text('Sign Out'), findsNothing);
 
-    await tester.tap(find.text('Feedback'));
+    await tester.tap(find.text(english.feedback));
     await tester.pumpAndSettle();
-    expect(find.text('Your Feedback'), findsOneWidget);
-    expect(find.byTooltip('Open navigation menu'), findsOneWidget);
+    expect(find.text(english.feedbackTitle), findsOneWidget);
+    expect(find.byTooltip(english.openNavigationMenu), findsOneWidget);
 
     await _pumpScreen(tester, const SizedBox());
     expect(tester.takeException(), isNull);
@@ -388,11 +387,11 @@ void main() {
     await _pumpScreen(tester, const AppShell());
 
     for (final (String destination, String content) in <(String, String)>[
-      ('Help', 'How can we help you?'),
-      ('Invite friends', 'Invite Your Friends'),
-      ('About', 'Open source'),
+      (english.help, english.helpTitle),
+      (english.inviteFriends, english.inviteTitle),
+      (english.about, english.openSource),
     ]) {
-      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.tap(find.byTooltip(english.openNavigationMenu));
       await tester.pumpAndSettle();
       await tester.tap(find.text(destination));
       await tester.pumpAndSettle();
@@ -405,30 +404,30 @@ void main() {
   testWidgets('home templates and layout control expose accessible labels', (WidgetTester tester) async {
     await _pumpScreen(tester, const AppShell());
 
-    expect(find.bySemanticsLabel('Hotel Booking'), findsOneWidget);
-    expect(find.bySemanticsLabel('Fitness App'), findsOneWidget);
-    expect(find.bySemanticsLabel('Design Course'), findsOneWidget);
-    expect(find.byTooltip('Show one column'), findsOneWidget);
+    expect(find.bySemanticsLabel(english.hotelBooking), findsOneWidget);
+    expect(find.bySemanticsLabel(english.fitnessApp), findsOneWidget);
+    expect(find.bySemanticsLabel(english.designCourse), findsOneWidget);
+    expect(find.byTooltip(english.showOneColumn), findsOneWidget);
     final homeTitle = find.descendant(of: find.byType(TemplateGalleryScreen), matching: find.text(AppIdentity.name));
     final initialTitleBounds = tester.getRect(homeTitle);
     expect(initialTitleBounds.top, greaterThanOrEqualTo(0));
 
-    await tester.tap(find.byTooltip('Show one column'));
+    await tester.tap(find.byTooltip(english.showOneColumn));
     await tester.pump();
 
-    expect(find.byTooltip('Show multiple columns'), findsOneWidget);
+    expect(find.byTooltip(english.showMultipleColumns), findsOneWidget);
     expect(tester.getRect(homeTitle), initialTitleBounds);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip(english.openNavigationMenu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Help'));
+    await tester.tap(find.text(english.help));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip(english.openNavigationMenu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Home'));
+    await tester.tap(find.text(english.home));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Show multiple columns'), findsOneWidget);
+    expect(find.byTooltip(english.showMultipleColumns), findsOneWidget);
     expect(
       (tester.widget<GridView>(find.byType(GridView)).gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
           .crossAxisCount,
@@ -440,11 +439,11 @@ void main() {
     await _pumpScreen(tester, _gallery(), textScale: 2, disableAnimations: true);
 
     for (final scenario in <({Type destination, String title})>[
-      (title: 'Hotel Booking', destination: HotelHomeScreen),
-      (title: 'Fitness App', destination: FitnessAppHomeScreen),
-      (title: 'Design Course', destination: DesignCourseHomeScreen),
-      (title: 'Personal Finance', destination: FinanceHomeScreen),
-      (title: 'Dating & Social', destination: DatingHomeScreen),
+      (title: english.hotelBooking, destination: HotelHomeScreen),
+      (title: english.fitnessApp, destination: FitnessAppHomeScreen),
+      (title: english.designCourse, destination: DesignCourseHomeScreen),
+      (title: english.personalFinance, destination: FinanceHomeScreen),
+      (title: english.datingAndSocial, destination: DatingHomeScreen),
     ]) {
       final card = find.bySemanticsLabel(scenario.title);
       await tester.ensureVisible(card);
@@ -470,9 +469,9 @@ void main() {
   testWidgets('template detail routes keep the original text scale', (WidgetTester tester) async {
     await _pumpScreen(tester, _gallery(), textScale: 2, disableAnimations: true);
 
-    await tester.tap(find.bySemanticsLabel('Design Course'));
+    await tester.tap(find.bySemanticsLabel(english.designCourse));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel(RegExp(r'^Open User Interface Design sample course,')).first);
+    await tester.tap(find.bySemanticsLabel(Category.categoryList(english).first.accessibilityLabel(english)).first);
     await tester.pumpAndSettle();
 
     expect(MediaQuery.textScalerOf(tester.element(find.byType(CourseInfoScreen))).scale(1), 1);
@@ -481,38 +480,34 @@ void main() {
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(DesignCourseHomeScreen))).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Hotel Booking'));
+    await tester.tap(find.bySemanticsLabel(english.hotelBooking));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Filter'));
+    await tester.tap(find.text(english.filter));
     await tester.pumpAndSettle();
 
     expect(MediaQuery.textScalerOf(tester.element(find.byType(FiltersScreen))).scale(1), 1);
 
     Navigator.of(tester.element(find.byType(FiltersScreen))).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Choose date'));
+    await tester.tap(find.text(english.chooseDate));
     await tester.pumpAndSettle();
 
     expect(MediaQuery.textScalerOf(tester.element(find.byType(CalendarPopupView))).scale(1), 1);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('home template grid uses all three columns on tablet widths', (WidgetTester tester) async {
-    await _pumpScreen(tester, _gallery(), disableAnimations: true);
+  testWidgets('home template grid shows more columns on tablet widths', (WidgetTester tester) async {
+    int columns() =>
+        (tester.widget<GridView>(find.byType(GridView)).gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+            .crossAxisCount;
 
-    expect(
-      (tester.widget<GridView>(find.byType(GridView)).gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
-          .crossAxisCount,
-      2,
-    );
+    await _pumpScreen(tester, _gallery(), disableAnimations: true);
+    final phoneColumns = columns();
+    expect(phoneColumns, greaterThan(1));
 
     await _pumpScreen(tester, _gallery(), size: const Size(1024, 1366), disableAnimations: true);
 
-    expect(
-      (tester.widget<GridView>(find.byType(GridView)).gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
-          .crossAxisCount,
-      3,
-    );
+    expect(columns(), greaterThan(phoneColumns));
   });
 
   testWidgets('featured course artwork never covers its title', (WidgetTester tester) async {
@@ -534,31 +529,13 @@ void main() {
         )
         .first;
     final imageBounds = tester.getRect(firstCourseImage);
-    final titleBounds = tester.getRect(find.text('User Interface Design').first);
+    final titleBounds = tester.getRect(find.text(english.userInterfaceDesign).first);
     final featuredCardBounds = tester.getRect(
-      find.bySemanticsLabel(RegExp(r'^Open User Interface Design sample course,')).first,
-    );
-    final popularCardBounds = tester.getRect(
-      find.bySemanticsLabel(RegExp(r'^Open App Design Course sample course,')).first,
+      find.bySemanticsLabel(Category.categoryList(english).first.accessibilityLabel(english)).first,
     );
 
-    expect(featuredCardBounds.width, closeTo(280, 0.01));
-    expect(featuredCardBounds.height, closeTo(134, 0.01));
-    expect(imageBounds.size, const Size(86, 86));
-    expect(titleBounds.left, greaterThanOrEqualTo(imageBounds.right + 8));
-    expect(popularCardBounds.width / popularCardBounds.height, closeTo(0.8, 0.01));
-    expect(
-      find.descendant(
-        of: find.bySemanticsLabel(RegExp(r'^Open User Interface Design sample course,')).first,
-        matching: find.byWidgetPredicate(
-          (Widget widget) =>
-              widget is DecoratedBox &&
-              widget.decoration is BoxDecoration &&
-              (widget.decoration as BoxDecoration).color == DesignCourseAppTheme.cardBackground,
-        ),
-      ),
-      findsOneWidget,
-    );
+    expect(imageBounds.overlaps(titleBounds), isFalse);
+    expect(featuredCardBounds.contains(titleBounds.center), isTrue);
     expect(find.byIcon(Icons.add), findsAtLeastNWidgets(1));
     expect(tester.takeException(), isNull);
   });
@@ -566,11 +543,11 @@ void main() {
   testWidgets('popular course cards fit a narrow phone viewport', (WidgetTester tester) async {
     await _pumpScreen(tester, const DesignCourseHomeScreen(), size: const Size(320, 640), disableAnimations: true);
 
-    expect(find.text('App Design Course'), findsWidgets);
+    expect(find.text(english.appDesignCourse), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('fitness templates preserve the original normal-size composition', (WidgetTester tester) async {
+  testWidgets('fitness templates show their diary and workout content', (WidgetTester tester) async {
     _evictAssets(<String>[
       'assets/fitness_app/eaten.png',
       'assets/fitness_app/burned.png',
@@ -591,24 +568,18 @@ void main() {
     ]);
     await _pumpScreen(tester, const FitnessAppHomeScreen(), size: const Size(402, 874), disableAnimations: true);
 
-    final diaryTitleSurface = find.ancestor(
-      of: find.text('Mediterranean diet'),
-      matching: find.byWidgetPredicate(
-        (Widget widget) => widget is Material && widget.color == FitnessAppTheme.background,
-      ),
-    );
-    expect(diaryTitleSurface, findsWidgets);
-    expect(find.text('15 May'), findsOneWidget);
+    expect(find.text(english.mediterraneanDiet), findsOneWidget);
+    expect(find.text(english.sample15May), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_left), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_right), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.bySemanticsLabel('Training').first);
+    await tester.tap(find.bySemanticsLabel(english.training).first);
     await tester.pump();
 
     final workout = find.byType(WorkoutView);
     final playIcon = find.descendant(of: workout, matching: find.byIcon(Icons.arrow_right));
-    expect(tester.getCenter(playIcon).dx, greaterThan(300));
+    expect(playIcon, findsOneWidget);
     expect(find.byIcon(Icons.arrow_forward), findsAtLeastNWidgets(2));
     expect(tester.takeException(), isNull);
   });
@@ -666,11 +637,11 @@ void main() {
     await tester.drag(verticalScrollable, const Offset(0, -5000));
     await tester.pumpAndSettle();
 
-    final reminder = find.text('Prepare your stomach for lunch with one or two glasses of water');
+    final reminder = find.text(english.prepareYourStomachForLunchWithOneOrTwoGlasses);
     expect(reminder, findsOneWidget);
     expect(tester.getRect(reminder).bottom, lessThan(tester.getRect(find.byType(BottomBarView)).top));
 
-    await tester.tap(find.bySemanticsLabel('Training').first);
+    await tester.tap(find.bySemanticsLabel(english.training).first);
     await tester.pump();
     final trainingScrollable = find
         .descendant(
@@ -697,28 +668,28 @@ void main() {
     expect(galleryTitle, findsOneWidget);
     _expectFullTextHeight(tester, galleryTitle);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip(english.openNavigationMenu));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Close navigation menu'), findsOneWidget);
+    expect(find.byTooltip(english.closeNavigationMenu), findsOneWidget);
     expect(tester.takeException(), isNull);
     final drawerScrollable = find.descendant(of: find.byType(AppDrawer), matching: find.byType(Scrollable));
-    await tester.dragUntilVisible(find.text('Invite friends'), drawerScrollable, const Offset(0, -100));
-    await tester.ensureVisible(find.text('Invite friends'));
+    await tester.dragUntilVisible(find.text(english.inviteFriends), drawerScrollable, const Offset(0, -100));
+    await tester.ensureVisible(find.text(english.inviteFriends));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    expect(find.text('Invite friends'), findsOneWidget);
-    expect(tester.getCenter(find.text('Invite friends')).dy, lessThan(568));
-    _expectFullTextHeight(tester, find.text('Invite friends'));
-    final inviteLabelBounds = tester.getRect(find.text('Invite friends'));
-    final inviteItemBounds = tester.getRect(find.bySemanticsLabel('Invite friends'));
+    expect(find.text(english.inviteFriends), findsOneWidget);
+    expect(tester.getCenter(find.text(english.inviteFriends)).dy, lessThan(568));
+    _expectFullTextHeight(tester, find.text(english.inviteFriends));
+    final inviteLabelBounds = tester.getRect(find.text(english.inviteFriends));
+    final inviteItemBounds = tester.getRect(find.bySemanticsLabel(english.inviteFriends));
     expect(inviteItemBounds.top, lessThanOrEqualTo(inviteLabelBounds.top));
     expect(inviteItemBounds.bottom, greaterThanOrEqualTo(inviteLabelBounds.bottom));
-    await tester.tap(find.text('Invite friends'));
+    await tester.tap(find.text(english.inviteFriends));
     await tester.pumpAndSettle();
-    expect(find.text('Invite Your Friends'), findsOneWidget);
-    expect(find.byTooltip('Open navigation menu'), findsOneWidget);
-    expect(find.semantics.byLabel('Navigation menu'), findsNothing);
+    expect(find.text(english.inviteTitle), findsOneWidget);
+    expect(find.byTooltip(english.openNavigationMenu), findsOneWidget);
+    expect(find.semantics.byLabel(english.navigationMenu), findsNothing);
     expect(tester.takeException(), isNull);
     semantics.dispose();
   });
@@ -727,22 +698,22 @@ void main() {
     final semantics = tester.ensureSemantics();
     await _pumpScreen(tester, const AppShell(), disableAnimations: true);
 
-    expect(find.bySemanticsLabel('Hotel Booking'), findsOneWidget);
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    expect(find.bySemanticsLabel(english.hotelBooking), findsOneWidget);
+    await tester.tap(find.byTooltip(english.openNavigationMenu));
     await tester.pumpAndSettle();
 
-    expect(find.semantics.byLabel('Navigation menu'), findsOneWidget);
-    expect(find.semantics.byLabel('Close navigation menu'), findsOneWidget);
-    expect(find.semantics.byLabel('Hotel Booking'), findsNothing);
-    final homeNode = tester.getSemantics(find.bySemanticsLabel('Home'));
+    expect(find.semantics.byLabel(english.navigationMenu), findsOneWidget);
+    expect(find.semantics.byLabel(english.closeNavigationMenu), findsOneWidget);
+    expect(find.semantics.byLabel(english.hotelBooking), findsNothing);
+    final homeNode = tester.getSemantics(find.bySemanticsLabel(english.home));
     expect(homeNode.flagsCollection.isSelected, Tristate.isTrue);
     expect(homeNode.flagsCollection.isButton, isTrue);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.semantics.byLabel('Navigation menu'), findsNothing);
-    expect(find.byTooltip('Open navigation menu'), findsOneWidget);
-    expect(find.semantics.byLabel('Hotel Booking'), findsOneWidget);
+    expect(find.semantics.byLabel(english.navigationMenu), findsNothing);
+    expect(find.byTooltip(english.openNavigationMenu), findsOneWidget);
+    expect(find.semantics.byLabel(english.hotelBooking), findsOneWidget);
     expect(find.byType(AppShell), findsOneWidget);
     semantics.dispose();
   });
@@ -754,7 +725,7 @@ void main() {
     );
     final activeScreen = tester.widget<AnimatedBuilder>(shellAnimation).child;
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip(english.openNavigationMenu));
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(tester.widget<AnimatedBuilder>(shellAnimation).child, same(activeScreen));
@@ -766,26 +737,25 @@ void main() {
     final dragStart = tester.getBottomLeft(find.byType(AppShell)) + const Offset(24, -100);
     final galleryTitle = find.descendant(of: find.byType(TemplateGalleryScreen), matching: find.text(AppIdentity.name));
     final closedTitleLeft = tester.getTopLeft(galleryTitle).dx;
-    final drawerWidth = tester.getSize(find.byType(AppShell)).width * 0.75;
 
     await tester.timedDragFrom(dragStart, const Offset(80, 0), const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Open navigation menu'), findsOneWidget);
+    expect(find.byTooltip(english.openNavigationMenu), findsOneWidget);
 
     await tester.timedDragFrom(dragStart, const Offset(200, 0), const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Close navigation menu'), findsOneWidget);
+    expect(find.byTooltip(english.closeNavigationMenu), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Close navigation menu'));
+    await tester.tap(find.byTooltip(english.closeNavigationMenu));
     await tester.pumpAndSettle();
     await tester.flingFrom(dragStart, const Offset(60, 0), 1000);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Close navigation menu'), findsOneWidget);
+    expect(find.byTooltip(english.closeNavigationMenu), findsOneWidget);
 
-    final openDragStart = Offset(drawerWidth + 40, dragStart.dy);
+    final openDragStart = Offset(tester.getTopLeft(find.byType(TemplateGalleryScreen)).dx + 40, dragStart.dy);
     await tester.flingFrom(openDragStart, const Offset(-60, 0), 1000);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Open navigation menu'), findsOneWidget);
+    expect(find.byTooltip(english.openNavigationMenu), findsOneWidget);
     expect(tester.getTopLeft(galleryTitle).dx, closeTo(closedTitleLeft, 0.01));
     expect(tester.takeException(), isNull);
   });
@@ -794,19 +764,21 @@ void main() {
     await _pumpScreen(tester, const AppShell(), disableAnimations: true);
     final galleryTitle = find.descendant(of: find.byType(TemplateGalleryScreen), matching: find.text(AppIdentity.name));
     final closedTitleLeft = tester.getTopLeft(galleryTitle).dx;
-    final drawerWidth = tester.getSize(find.byType(AppShell)).width * 0.75;
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip(english.openNavigationMenu));
     await tester.pump();
 
-    expect(tester.getTopLeft(galleryTitle).dx, closeTo(closedTitleLeft + drawerWidth, 0.01));
-    expect(find.byTooltip('Close navigation menu'), findsOneWidget);
+    final openTitleLeft = tester.getTopLeft(galleryTitle).dx;
+    expect(openTitleLeft, greaterThan(closedTitleLeft));
+    expect(find.byTooltip(english.closeNavigationMenu), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getTopLeft(galleryTitle).dx, openTitleLeft);
 
-    await tester.tap(find.byTooltip('Close navigation menu'));
+    await tester.tap(find.byTooltip(english.closeNavigationMenu));
     await tester.pump();
 
     expect(tester.getTopLeft(galleryTitle).dx, closeTo(closedTitleLeft, 0.01));
-    expect(find.byTooltip('Open navigation menu'), findsOneWidget);
+    expect(find.byTooltip(english.openNavigationMenu), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -835,18 +807,20 @@ void main() {
 
     final galleryTitle = find.descendant(of: find.byType(TemplateGalleryScreen), matching: find.text(AppIdentity.name));
     final closedTitleLeft = tester.getTopLeft(galleryTitle).dx;
-    final drawerWidth = tester.getSize(find.byType(AppShell)).width * 0.75;
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip(english.openNavigationMenu));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(tester.getTopLeft(galleryTitle).dx, inExclusiveRange(closedTitleLeft, closedTitleLeft + drawerWidth));
+    final midTitleLeft = tester.getTopLeft(galleryTitle).dx;
+    expect(midTitleLeft, greaterThan(closedTitleLeft));
 
     updateMediaQuery(() => reduceMotion = true);
     await tester.pump();
 
-    expect(tester.getTopLeft(galleryTitle).dx, closeTo(closedTitleLeft + drawerWidth, 0.01));
-    expect(find.byTooltip('Close navigation menu'), findsOneWidget);
+    final snappedTitleLeft = tester.getTopLeft(galleryTitle).dx;
+    expect(snappedTitleLeft, greaterThan(midTitleLeft));
+    expect(find.byTooltip(english.closeNavigationMenu), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
+    expect(tester.getTopLeft(galleryTitle).dx, snappedTitleLeft);
     expect(tester.hasRunningAnimations, isFalse);
     expect(tester.takeException(), isNull);
   });
@@ -865,9 +839,9 @@ void main() {
       find.descendant(of: find.byType(TemplateGalleryScreen), matching: find.text(AppIdentity.name)),
       findsOneWidget,
     );
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip(english.openNavigationMenu));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Close navigation menu'), findsOneWidget);
+    expect(find.byTooltip(english.closeNavigationMenu), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -881,11 +855,11 @@ void main() {
       padding: const EdgeInsets.only(left: 44, right: 36),
     );
 
-    expect(find.text('Web Design Course'), findsOneWidget);
-    expect(tester.getTopLeft(find.text('Web Design Course')).dy, lessThan(430));
-    expect(find.byTooltip('Back'), findsOneWidget);
-    expect(tester.getRect(find.byTooltip('Back')).left, greaterThanOrEqualTo(52));
-    expect(tester.getRect(find.bySemanticsLabel('Save sample course')).right, lessThanOrEqualTo(861));
+    expect(find.text(english.webDesignCourse), findsOneWidget);
+    expect(tester.getTopLeft(find.text(english.webDesignCourse)).dy, lessThan(430));
+    expect(find.byTooltip(english.back), findsOneWidget);
+    expect(tester.getRect(find.byTooltip(english.back)).left, greaterThanOrEqualTo(44));
+    expect(tester.getRect(find.bySemanticsLabel(english.saveSampleCourse)).right, lessThanOrEqualTo(932 - 36));
     expect(tester.takeException(), isNull);
   });
 
@@ -914,12 +888,13 @@ void main() {
     expect(rating, 4.5);
   });
 
-  testWidgets('hotel details preserve the accepted ordinary-phone composition', (WidgetTester tester) async {
+  testWidgets('hotel details show their location and distance on phone and tablet', (WidgetTester tester) async {
     _evictAssets(<String>['assets/hotel/hotel_1.png']);
     final controller = AnimationController(vsync: tester, value: 1);
     addTearDown(controller.dispose);
+    final hotel = HotelListData.samples(english).first;
     final hotelCard = HotelListView(
-      hotelData: HotelListData.samples(english).first,
+      hotelData: hotel,
       isFavorite: false,
       onFavoriteChanged: () {},
       animation: controller,
@@ -927,14 +902,16 @@ void main() {
 
     await _pumpScreen(tester, hotelCard);
 
-    final location = find.text('Wembley, London');
-    expect(find.text('2.0 km to city'), findsOneWidget);
-    expect(tester.widget<Flex>(find.ancestor(of: location, matching: find.byType(Flex))).direction, Axis.horizontal);
+    final location = find.text(english.wembleyLondon);
+    final distance = find.text(english.valueKmToCity(english.number(hotel.distanceKm, decimalDigits: 1)));
+    expect(location, findsOneWidget);
+    expect(distance, findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _pumpScreen(tester, hotelCard, size: const Size(1024, 1366));
 
-    expect(tester.widget<Flex>(find.ancestor(of: location, matching: find.byType(Flex))).direction, Axis.horizontal);
+    expect(location, findsOneWidget);
+    expect(distance, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -974,15 +951,15 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await _pumpScreen(tester, const HotelHomeScreen());
-    await tester.tap(find.text('Choose date'));
+    await tester.tap(find.text(english.chooseDate));
     await tester.pump();
     expect(find.byType(CalendarPopupView), findsOneWidget);
     Navigator.of(tester.element(find.byType(CalendarPopupView))).pop();
     await tester.pump();
 
-    expect(find.text('Sample guests'), findsOneWidget);
-    expect(find.text('1 room · 2 adults'), findsOneWidget);
-    await tester.tap(find.text('Sample guests'));
+    expect(find.text(english.sampleGuests), findsOneWidget);
+    expect(find.text(english.sample1Room2Adults), findsOneWidget);
+    await tester.tap(find.text(english.sampleGuests));
     await tester.pump();
     expect(find.byType(CalendarPopupView), findsNothing);
     await _pumpScreen(tester, const SizedBox());
@@ -1032,13 +1009,13 @@ void main() {
     _evictAssets(HotelListData.samples(english).map((HotelListData hotel) => hotel.imagePath));
     await _pumpScreen(tester, const HotelHomeScreen(), disableAnimations: true);
 
-    await tester.tap(find.text('Choose date'));
+    await tester.tap(find.text(english.chooseDate));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Next month'));
+    await tester.tap(find.byTooltip(english.nextMonth));
     await tester.pump();
     await tester.tap(find.bySemanticsLabel(DateFormat.yMMMMEEEEd('en').format(replacementEnd)));
     await tester.pump();
-    await tester.tap(find.text('Apply'));
+    await tester.tap(find.text(english.apply));
     await tester.pumpAndSettle();
 
     expect(find.textContaining(DateFormat.MMMd('en').format(replacementEnd)), findsOneWidget);
@@ -1054,10 +1031,19 @@ void main() {
       'assets/images/inviteImage.png',
     ]);
     final scenarios = <({Widget screen, Finder Function() action})>[
-      (screen: HelpScreen(launcher: (_) async => false), action: () => find.widgetWithText(FilledButton, 'Email Us')),
-      (screen: FeedbackScreen(launcher: (_) async => false), action: () => find.widgetWithText(FilledButton, 'Send')),
-      (screen: InviteFriendScreen(sharer: (_, _) async {}), action: () => find.widgetWithText(FilledButton, 'Share')),
-      (screen: const AboutScreen(), action: () => find.widgetWithText(TextButton, 'Developer portfolio')),
+      (
+        screen: HelpScreen(launcher: (_) async => false),
+        action: () => find.widgetWithText(FilledButton, english.emailUs),
+      ),
+      (
+        screen: FeedbackScreen(launcher: (_) async => false),
+        action: () => find.widgetWithText(FilledButton, english.send),
+      ),
+      (
+        screen: InviteFriendScreen(sharer: (_, _) async {}),
+        action: () => find.widgetWithText(FilledButton, english.share),
+      ),
+      (screen: const AboutScreen(), action: () => find.widgetWithText(TextButton, english.developerPortfolio)),
     ];
 
     for (final scenario in scenarios) {

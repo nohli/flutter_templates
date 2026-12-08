@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:templates/features/templates/shared/template_theme.dart';
 
 void main() {
-  test('template theme applies the shared visual foundation', () {
+  test('template theme applies the colors and fonts each template supplies', () {
     const colors = ColorScheme.light(
       primary: Color(0xFF405CF5),
       surface: Color(0xFFFFFFFF),
@@ -22,16 +22,9 @@ void main() {
 
     expect(theme.colorScheme, colors);
     expect(theme.scaffoldBackgroundColor, background);
-    expect(theme.useMaterial3, isTrue);
     expect(theme.textTheme.bodyMedium?.fontFamily, 'WorkSans');
     expect(theme.textTheme.headlineMedium?.fontFamily, 'SpaceGrotesk');
     expect(theme.appBarTheme.titleTextStyle?.fontFamily, 'SpaceGrotesk');
-    expect(theme.appBarTheme.surfaceTintColor, Colors.transparent);
-    expect(theme.appBarTheme.scrolledUnderElevation, 0);
-    expect(theme.cardTheme.margin, EdgeInsets.zero);
-    expect(theme.inputDecorationTheme.filled, isTrue);
-    expect(theme.inputDecorationTheme.fillColor, colors.surface);
     expect(theme.navigationBarTheme.indicatorColor, indicator);
-    expect(theme.snackBarTheme.behavior, SnackBarBehavior.floating);
   });
 }

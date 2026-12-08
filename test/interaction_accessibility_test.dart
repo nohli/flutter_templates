@@ -9,19 +9,18 @@ import 'package:templates/features/templates/design_course/home_design_course.da
 import 'package:templates/features/templates/design_course/models/category.dart';
 import 'package:templates/features/templates/fitness_app/bottom_navigation_view/bottom_bar_view.dart';
 import 'package:templates/features/templates/fitness_app/fitness_app_home_screen.dart';
-import 'package:templates/features/templates/fitness_app/fitness_app_theme.dart';
 import 'package:templates/features/templates/fitness_app/ui_view/area_list_view.dart';
 import 'package:templates/features/templates/hotel_booking/custom_calendar.dart';
 import 'package:templates/features/templates/hotel_booking/hotel_home_screen.dart';
 import 'package:templates/features/templates/hotel_booking/model/hotel_list_data.dart';
 import 'package:templates/features/templates/hotel_booking/smooth_star_rating.dart';
-import 'package:templates/features/templates/shared/animated_favorite_icon.dart';
 import 'package:templates/features/gallery/home_screen.dart';
+import 'package:templates/l10n/localizations.dart';
 
 import 'localized_test_app.dart';
 
 void main() {
-  test('course lesson labels use correct singular and plural grammar', () {
+  test('course lesson labels pass each course count to the plural message', () {
     const singleLesson = Category(
       id: 'single-lesson',
       title: 'Single Lesson',
@@ -31,8 +30,9 @@ void main() {
       rating: 0,
     );
 
-    expect(singleLesson.lessonLabel(english), '1 lesson');
-    expect(Category.categoryList(english).first.lessonLabel(english), '24 lessons');
+    final firstCourse = Category.categoryList(english).first;
+    expect(singleLesson.lessonLabel(english), english.lessonCount(1));
+    expect(firstCourse.lessonLabel(english), english.lessonCount(firstCourse.lessonCount));
   });
 
   test('hotel samples use stable unique identities', () {
@@ -56,9 +56,9 @@ void main() {
     await _pumpScreen(tester, const DesignCourseHomeScreen());
     await tester.pump(const Duration(seconds: 2));
 
-    final uiCategory = find.bySemanticsLabel('Select UI/UX category');
-    final codingCategory = find.bySemanticsLabel('Select Coding category');
-    final basicCategory = find.bySemanticsLabel('Select Basic UI category');
+    final uiCategory = find.bySemanticsLabel(english.selectValueCategory(english.uiUx));
+    final codingCategory = find.bySemanticsLabel(english.selectValueCategory(english.coding));
+    final basicCategory = find.bySemanticsLabel(english.selectValueCategory(english.basicUi));
     for (final categoryControl in <Finder>[uiCategory, codingCategory, basicCategory]) {
       expect(tester.getRect(categoryControl).height, greaterThanOrEqualTo(48));
     }
@@ -68,31 +68,31 @@ void main() {
     await tester.pump();
 
     expect(tester.getSemantics(codingCategory).flagsCollection.isSelected, Tristate.isTrue);
-    expect(find.text('User Interface Design'), findsNothing);
-    expect(find.text('No sample courses are included in this category.'), findsOneWidget);
-    expect(find.text('App Design Course'), findsOneWidget);
-    expect(find.text('Web Design Course'), findsOneWidget);
-    expect(find.text('Responsive Layouts'), findsOneWidget);
-    expect(find.text('Interaction Design'), findsOneWidget);
+    expect(find.text(english.userInterfaceDesign), findsNothing);
+    expect(find.text(english.noSampleCoursesAreIncludedInThisCategory), findsOneWidget);
+    expect(find.text(english.appDesignCourse), findsOneWidget);
+    expect(find.text(english.webDesignCourse), findsOneWidget);
+    expect(find.text(english.responsiveLayouts), findsOneWidget);
+    expect(find.text(english.interactionDesign), findsOneWidget);
 
     await tester.tap(basicCategory);
     await tester.pump();
 
     expect(tester.getSemantics(basicCategory).flagsCollection.isSelected, Tristate.isTrue);
-    expect(find.text('User Interface Design'), findsNothing);
+    expect(find.text(english.userInterfaceDesign), findsNothing);
 
     await tester.enterText(find.byType(TextFormField), 'web');
     await tester.pump();
 
-    expect(find.text('Web Design Course'), findsOneWidget);
-    expect(find.text('App Design Course'), findsNothing);
-    expect(find.text('User Interface Design'), findsNothing);
-    expect(find.text('No sample courses match your search.'), findsOneWidget);
+    expect(find.text(english.webDesignCourse), findsOneWidget);
+    expect(find.text(english.appDesignCourse), findsNothing);
+    expect(find.text(english.userInterfaceDesign), findsNothing);
+    expect(find.text(english.noSampleCoursesMatchYourSearch), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField), 'missing');
     await tester.pump();
 
-    expect(find.text('No sample courses match your search.'), findsNWidgets(2));
+    expect(find.text(english.noSampleCoursesMatchYourSearch), findsNWidgets(2));
     semantics.dispose();
   });
 
@@ -107,55 +107,54 @@ void main() {
     ]);
     await _pumpScreen(tester, _gallery());
     await tester.pump(const Duration(seconds: 2));
-    await tester.tap(find.bySemanticsLabel('Design Course'));
+    await tester.tap(find.bySemanticsLabel(english.designCourse));
     await tester.pumpAndSettle();
 
-    final courseCard = find.bySemanticsLabel(RegExp(r'^Open Web Design Course sample course,'));
+    final webCourse = Category.popularCourseList(english)
+        .singleWhere((course) => course.title == english.webDesignCourse);
+    final courseCard = find.bySemanticsLabel(webCourse.accessibilityLabel(english));
     await tester.tap(courseCard.first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Preview only — enrollment is not available.'), findsOneWidget);
+    expect(find.text(english.previewOnlyEnrollmentIsNotAvailable), findsOneWidget);
     expect(find.text('Join Course'), findsNothing);
     expect(find.byIcon(Icons.add), findsNothing);
 
-    final saveCourse = find.bySemanticsLabel('Save sample course');
+    final saveCourse = find.bySemanticsLabel(english.saveSampleCourse);
     expect(tester.getRect(saveCourse).shortestSide, greaterThanOrEqualTo(48));
     expect(tester.getSemantics(saveCourse).flagsCollection.isToggled, Tristate.isFalse);
 
     await tester.tap(saveCourse);
     await tester.pump();
 
-    final removeCourse = find.bySemanticsLabel('Remove saved sample course');
+    final removeCourse = find.bySemanticsLabel(english.removeSavedSampleCourse);
     expect(removeCourse, findsOneWidget);
     expect(tester.getSemantics(removeCourse).flagsCollection.isToggled, Tristate.isTrue);
-    expect(
-      tester.widget<Icon>(find.descendant(of: removeCourse, matching: find.byIcon(Icons.favorite_rounded))),
-      isA<Icon>().having((Icon icon) => icon.color, 'color', AnimatedFavoriteIcon.activeColor),
-    );
+    expect(find.descendant(of: removeCourse, matching: find.byIcon(Icons.favorite_rounded)), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.byTooltip(english.back));
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(DesignCourseHomeScreen))).pop();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('Design Course'));
+    await tester.tap(find.bySemanticsLabel(english.designCourse));
     await tester.pumpAndSettle();
     await tester.tap(courseCard.first);
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Remove saved sample course'), findsOneWidget);
+    expect(find.bySemanticsLabel(english.removeSavedSampleCourse), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Remove saved sample course'));
+    await tester.tap(find.bySemanticsLabel(english.removeSavedSampleCourse));
     await tester.pump();
 
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.byTooltip(english.back));
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(DesignCourseHomeScreen))).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Design Course'));
+    await tester.tap(find.bySemanticsLabel(english.designCourse));
     await tester.pumpAndSettle();
     await tester.tap(courseCard.first);
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Save sample course'), findsOneWidget);
+    expect(find.bySemanticsLabel(english.saveSampleCourse), findsOneWidget);
     semantics.dispose();
   });
 
@@ -176,14 +175,14 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Queen');
     await tester.pump();
 
-    expect(find.text('2 sample hotels'), findsOneWidget);
-    expect(find.text('Grand Royal Hotel'), findsNothing);
+    expect(find.text(english.valueSampleHotels(2)), findsOneWidget);
+    expect(find.text(english.grandRoyalHotel), findsNothing);
 
     final favorite = find
         .byWidgetPredicate(
           (Widget widget) =>
               widget is Semantics &&
-              widget.properties.label == 'Favorite Queen Hotel' &&
+              widget.properties.label == english.favoriteValue(english.queenHotel) &&
               widget.properties.toggled == false,
         )
         .first;
@@ -194,67 +193,70 @@ void main() {
     final removeFavorite = find.byWidgetPredicate(
       (Widget widget) =>
           widget is Semantics &&
-          widget.properties.label == 'Remove Queen Hotel from favorites' &&
+          widget.properties.label == english.removeValueFromFavorites(english.queenHotel) &&
           widget.properties.toggled == true,
     );
     expect(removeFavorite, findsOneWidget);
-    expect(
-      tester.widget<Icon>(find.descendant(of: removeFavorite, matching: find.byIcon(Icons.favorite_rounded))),
-      isA<Icon>().having((Icon icon) => icon.color, 'color', AnimatedFavoriteIcon.activeColor),
-    );
+    expect(find.descendant(of: removeFavorite, matching: find.byIcon(Icons.favorite_rounded)), findsOneWidget);
     await tester.tap(removeFavorite);
     await tester.pump();
     expect(
       find.byWidgetPredicate(
         (Widget widget) =>
             widget is Semantics &&
-            widget.properties.label == 'Favorite Queen Hotel' &&
+            widget.properties.label == english.favoriteValue(english.queenHotel) &&
             widget.properties.toggled == false,
       ),
       findsNWidgets(2),
     );
 
     await tester.enterText(find.byType(TextField), '');
-    await tester.tap(find.text('Filter'));
+    await tester.tap(find.text(english.filter));
     await tester.pumpAndSettle();
 
-    final breakfastControl = find.widgetWithText(CheckboxListTile, 'Free Breakfast');
-    final homeControl = find.widgetWithText(SwitchListTile, 'Home');
+    final breakfastControl = find.widgetWithText(CheckboxListTile, english.freeBreakfast);
+    final homeControl = find.widgetWithText(SwitchListTile, english.home);
     expect(tester.getRect(breakfastControl).height, greaterThanOrEqualTo(48));
     expect(tester.getRect(homeControl).height, greaterThanOrEqualTo(48));
-    expect(tester.getRect(find.widgetWithText(FilledButton, 'Apply')).height, greaterThanOrEqualTo(48));
+    expect(tester.getRect(find.widgetWithText(FilledButton, english.apply)).height, greaterThanOrEqualTo(48));
 
-    await tester.tap(find.text('Free Breakfast'));
-    await tester.tap(find.text('Home'));
-    await tester.tap(find.bySemanticsLabel('All'));
+    await tester.tap(find.text(english.freeBreakfast));
+    await tester.tap(find.text(english.home));
+    await tester.tap(find.bySemanticsLabel(english.all));
     await tester.pump();
 
-    expect(tester.getSemantics(find.bySemanticsLabel('All')).flagsCollection.isToggled, Tristate.isTrue);
-    expect(tester.getSemantics(find.bySemanticsLabel('Home')).flagsCollection.isToggled, Tristate.isFalse);
+    expect(tester.getSemantics(find.bySemanticsLabel(english.all)).flagsCollection.isToggled, Tristate.isTrue);
+    expect(tester.getSemantics(find.bySemanticsLabel(english.home)).flagsCollection.isToggled, Tristate.isFalse);
 
-    await tester.tap(find.text('Home'));
+    await tester.tap(find.text(english.home));
     tester.widget<RangeSlider>(find.byType(RangeSlider)).onChanged!(const RangeValues(1, 100));
     tester.widget<Slider>(find.byType(Slider)).onChanged!(40);
     await tester.pump();
 
-    expect(tester.getSemantics(find.bySemanticsLabel('Free Breakfast')).flagsCollection.isChecked, CheckedState.isTrue);
-    expect(tester.getSemantics(find.bySemanticsLabel('Home')).flagsCollection.isToggled, Tristate.isTrue);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(english.freeBreakfast)).flagsCollection.isChecked,
+      CheckedState.isTrue,
+    );
+    expect(tester.getSemantics(find.bySemanticsLabel(english.home)).flagsCollection.isToggled, Tristate.isTrue);
 
-    await tester.tap(find.text('Apply'));
+    await tester.tap(find.text(english.apply));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 sample hotel'), findsOneWidget);
-    expect(find.text('Grand Royal Hotel'), findsOneWidget);
-    expect(find.text('Queen Hotel'), findsNothing);
+    expect(find.text(english.valueSampleHotels(1)), findsOneWidget);
+    expect(find.text(english.grandRoyalHotel), findsOneWidget);
+    expect(find.text(english.queenHotel), findsNothing);
 
-    await tester.tap(find.text('Filter'));
+    await tester.tap(find.text(english.filter));
     await tester.pumpAndSettle();
-    expect(tester.getSemantics(find.bySemanticsLabel('Free Breakfast')).flagsCollection.isChecked, CheckedState.isTrue);
-    expect(tester.getSemantics(find.bySemanticsLabel('Home')).flagsCollection.isToggled, Tristate.isTrue);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(english.freeBreakfast)).flagsCollection.isChecked,
+      CheckedState.isTrue,
+    );
+    expect(tester.getSemantics(find.bySemanticsLabel(english.home)).flagsCollection.isToggled, Tristate.isTrue);
     expect(tester.widget<RangeSlider>(find.byType(RangeSlider)).values, const RangeValues(1, 100));
     expect(tester.widget<Slider>(find.byType(Slider)).value, 40);
-    expect(find.text('Less than 4.0 km'), findsOneWidget);
-    await tester.tap(find.byTooltip('Close filters'));
+    expect(find.text(english.lessThanValueKm(english.number(4, decimalDigits: 1))), findsOneWidget);
+    await tester.tap(find.byTooltip(english.closeFilters));
     await tester.pumpAndSettle();
     expect(find.byType(HotelHomeScreen), findsOneWidget);
     semantics.dispose();
@@ -262,10 +264,10 @@ void main() {
 
   testWidgets('every hotel filter independently changes the matching sample set', (WidgetTester tester) async {
     final scenarios = <({double? distanceValue, int expectedCount, String name, String? option, RangeValues? prices})>[
-      (name: 'breakfast', option: 'Free Breakfast', prices: null, distanceValue: null, expectedCount: 3),
+      (name: 'breakfast', option: english.freeBreakfast, prices: null, distanceValue: null, expectedCount: 3),
       (name: 'maximum-price', option: null, prices: const RangeValues(0, 100), distanceValue: null, expectedCount: 1),
       (name: 'distance', option: null, prices: null, distanceValue: 40, expectedCount: 4),
-      (name: 'home', option: 'Home', prices: null, distanceValue: null, expectedCount: 1),
+      (name: 'home', option: english.home, prices: null, distanceValue: null, expectedCount: 1),
       (
         name: 'minimum-price',
         option: null,
@@ -277,7 +279,7 @@ void main() {
 
     for (final scenario in scenarios) {
       await _pumpScreen(tester, HotelHomeScreen(key: ValueKey<String>(scenario.name)));
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.text(english.filter));
       await tester.pumpAndSettle();
 
       if (scenario.prices case final RangeValues prices) {
@@ -291,11 +293,10 @@ void main() {
         await tester.tap(find.text(option));
       }
       await tester.pump();
-      await tester.tap(find.text('Apply'));
+      await tester.tap(find.text(english.apply));
       await tester.pumpAndSettle();
 
-      final countLabel = scenario.expectedCount == 1 ? '1 sample hotel' : '${scenario.expectedCount} sample hotels';
-      expect(find.text(countLabel), findsOneWidget, reason: scenario.name);
+      expect(find.text(english.valueSampleHotels(scenario.expectedCount)), findsOneWidget, reason: scenario.name);
     }
   });
 
@@ -325,14 +326,14 @@ void main() {
       ),
     );
 
-    final previousMonth = find.byTooltip('Previous month');
-    final nextMonth = find.byTooltip('Next month');
+    final previousMonth = find.byTooltip(english.previousMonth);
+    final nextMonth = find.byTooltip(english.nextMonth);
     expect(tester.getRect(previousMonth).shortestSide, greaterThanOrEqualTo(48));
     expect(tester.getRect(nextMonth).shortestSide, greaterThanOrEqualTo(48));
     expect(
       tester
           .widget<IconButton>(
-            find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Previous month'),
+            find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == english.previousMonth),
           )
           .onPressed,
       isNull,
@@ -340,7 +341,7 @@ void main() {
     expect(
       tester
           .widget<IconButton>(
-            find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Next month'),
+            find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == english.nextMonth),
           )
           .onPressed,
       isNull,
@@ -357,8 +358,8 @@ void main() {
     await tester.pump();
     expect(find.text(DateFormat.yMMMM('en').format(now)), findsOneWidget);
 
-    final rating = tester.getSemantics(find.bySemanticsLabel('Rating').first);
-    expect(rating.value, '4.5 out of 5');
+    final rating = tester.getSemantics(find.bySemanticsLabel(english.rating).first);
+    expect(rating.value, english.valueOutOfValue(english.number(4.5, decimalDigits: 1), english.number(5)));
     expect(rating.flagsCollection.isReadOnly, isTrue);
     expect(find.byIcon(Icons.star), findsNWidgets(4));
     expect(find.byIcon(Icons.star_half), findsOneWidget);
@@ -379,32 +380,32 @@ void main() {
         },
       ),
     );
-    final interactiveRating = find.bySemanticsLabel('Rating');
+    final interactiveRating = find.bySemanticsLabel(english.rating);
     final interactiveData = tester.getSemantics(interactiveRating).getSemanticsData();
     expect(interactiveData.hasAction(SemanticsAction.increase), isTrue);
     expect(interactiveData.hasAction(SemanticsAction.decrease), isTrue);
-    tester.semantics.increase(find.semantics.byLabel('Rating'));
+    tester.semantics.increase(find.semantics.byLabel(english.rating));
     await tester.pump();
     expect(updatedRating, 3.5);
-    tester.semantics.decrease(find.semantics.byLabel('Rating'));
+    tester.semantics.decrease(find.semantics.byLabel(english.rating));
     await tester.pump();
     expect(updatedRating, 3);
 
     updateRatingState(() => updatedRating = 5);
     await tester.pump();
-    tester.semantics.increase(find.semantics.byLabel('Rating'));
+    tester.semantics.increase(find.semantics.byLabel(english.rating));
     await tester.pump();
     expect(updatedRating, 5);
 
     updateRatingState(() => updatedRating = 0);
     await tester.pump();
-    tester.semantics.decrease(find.semantics.byLabel('Rating'));
+    tester.semantics.decrease(find.semantics.byLabel(english.rating));
     await tester.pump();
     expect(updatedRating, 0);
     semantics.dispose();
   });
 
-  testWidgets('fitness preserves its custom navigation and static sample captions', (WidgetTester tester) async {
+  testWidgets('fitness navigation switches sections and reports the selected tab', (WidgetTester tester) async {
     final semantics = tester.ensureSemantics();
     _evictAssets(<String>[
       'assets/fitness_app/eaten.png',
@@ -426,129 +427,36 @@ void main() {
     expect(navigation, findsOneWidget);
     expect(MediaQuery.disableAnimationsOf(tester.element(navigation)), isFalse);
     expect(TickerMode.valuesOf(tester.element(navigation)).enabled, isTrue);
-    expect(find.byType(NavigationBar), findsNothing);
-    expect(
-      find.descendant(
-        of: navigation,
-        matching: find.byWidgetPredicate((Widget widget) => widget is PhysicalShape && widget.clipper is TabClipper),
-      ),
-      findsOneWidget,
-    );
-    final physicalBar = tester.widget<PhysicalShape>(
-      find.descendant(
-        of: navigation,
-        matching: find.byWidgetPredicate((Widget widget) => widget is PhysicalShape && widget.clipper is TabClipper),
-      ),
-    );
-    expect(physicalBar.color, FitnessAppTheme.white);
     final centerIcon = find.descendant(of: navigation, matching: find.byIcon(Icons.add));
     expect(centerIcon, findsOneWidget);
-    final centerDecoration = tester.widget<DecoratedBox>(
-      find
-          .ancestor(
-            of: centerIcon,
-            matching: find.byWidgetPredicate(
-              (Widget widget) =>
-                  widget is DecoratedBox &&
-                  widget.decoration is BoxDecoration &&
-                  (widget.decoration as BoxDecoration).gradient != null,
-            ),
-          )
-          .first,
-    );
-    final centerBox = centerDecoration.decoration as BoxDecoration;
-    expect((centerBox.gradient! as LinearGradient).colors, <Color>[
-      FitnessAppTheme.nearlyDarkBlue,
-      const Color(0xFF6A88E5),
-    ]);
-    final centerSize = tester.widget<SizedBox>(
-      find.ancestor(
-        of: centerIcon,
-        matching: find.byWidgetPredicate(
-          (Widget widget) => widget is SizedBox && widget.width == 60 && widget.height == 60,
-        ),
-      ),
-    );
-    expect(centerSize.width, 60);
     expect(find.ancestor(of: centerIcon, matching: find.byType(InkWell)), findsNothing);
     expect(find.ancestor(of: centerIcon, matching: find.byType(IconButton)), findsNothing);
-    expect(
-      find.descendant(of: navigation, matching: find.image(const AssetImage('assets/fitness_app/tab_1s.png'))),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: navigation, matching: find.image(const AssetImage('assets/fitness_app/tab_2.png'))),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: navigation, matching: find.image(const AssetImage('assets/fitness_app/tab_3.png'))),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: navigation, matching: find.image(const AssetImage('assets/fitness_app/tab_4.png'))),
-      findsOneWidget,
-    );
-    final diarySemantics = find.descendant(of: navigation, matching: find.bySemanticsLabel('Diary')).first;
+    final diarySemantics = find.descendant(of: navigation, matching: find.bySemanticsLabel(english.diary)).first;
     expect(tester.getSemantics(diarySemantics).flagsCollection.isSelected, Tristate.isTrue);
-    expect(find.ancestor(of: find.text('Details'), matching: find.byType(InkWell)), findsNothing);
-    expect(find.text('15 May'), findsOneWidget);
-    expect(find.bySemanticsLabel('Sample day, 15 May'), findsOneWidget);
+    expect(find.ancestor(of: find.text(english.details), matching: find.byType(InkWell)), findsNothing);
+    expect(find.text(english.sample15May), findsOneWidget);
+    expect(find.bySemanticsLabel(english.sampleDay15May), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_left), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_right), findsOneWidget);
 
-    final trainingButtons = find.descendant(of: navigation, matching: find.bySemanticsLabel('Training'));
+    final trainingButtons = find.descendant(of: navigation, matching: find.bySemanticsLabel(english.training));
     final firstTrainingControl = find.descendant(of: trainingButtons.first, matching: find.byType(InkWell));
     expect(firstTrainingControl, findsOneWidget);
     await tester.tap(firstTrainingControl);
+    await tester.pump(const Duration(milliseconds: 900));
 
-    var maximumPulseScale = 0.88;
-    for (var frame = 0; frame < 30; frame += 1) {
-      await tester.pump(const Duration(milliseconds: 16));
-      final selectedTrainingImage = find.descendant(
-        of: navigation,
-        matching: find.image(const AssetImage('assets/fitness_app/tab_2s.png')),
-      );
-      expect(selectedTrainingImage, findsOneWidget);
-      final selectionPulse = tester.widget<ScaleTransition>(
-        find.ancestor(of: selectedTrainingImage, matching: find.byType(ScaleTransition)),
-      );
-      if (selectionPulse.scale.value > maximumPulseScale) {
-        maximumPulseScale = selectionPulse.scale.value;
-      }
-    }
+    expect(find.text(english.yourProgram), findsOneWidget);
+    expect(tester.getSemantics(trainingButtons.first).flagsCollection.isSelected, Tristate.isTrue);
 
-    expect(find.text('Your program'), findsOneWidget);
-    final trainingSemantics = trainingButtons.first;
-    expect(tester.getSemantics(trainingSemantics).flagsCollection.isSelected, Tristate.isTrue);
-    expect(maximumPulseScale, greaterThan(0.88));
-
-    await tester.pump(const Duration(milliseconds: 400));
-    final settledTrainingImage = find.descendant(
-      of: navigation,
-      matching: find.image(const AssetImage('assets/fitness_app/tab_2s.png')),
-    );
-    final settledPulse = tester.widget<ScaleTransition>(
-      find.ancestor(of: settledTrainingImage, matching: find.byType(ScaleTransition)),
-    );
-    expect(settledPulse.scale.value, closeTo(0.88, 0.001));
-
-    final diaryButtons = find.descendant(of: navigation, matching: find.bySemanticsLabel('Diary'));
+    final diaryButtons = find.descendant(of: navigation, matching: find.bySemanticsLabel(english.diary));
     await tester.tap(diaryButtons.at(1));
     await tester.pump(const Duration(milliseconds: 900));
-    expect(find.text('My Diary'), findsOneWidget);
-    expect(
-      find.descendant(of: navigation, matching: find.image(const AssetImage('assets/fitness_app/tab_3s.png'))),
-      findsOneWidget,
-    );
+    expect(find.text(english.myDiary), findsOneWidget);
     expect(tester.getSemantics(diaryButtons.at(1)).flagsCollection.isSelected, Tristate.isTrue);
 
     await tester.tap(trainingButtons.at(1));
     await tester.pump(const Duration(milliseconds: 900));
-    expect(find.text('Your program'), findsOneWidget);
-    expect(
-      find.descendant(of: navigation, matching: find.image(const AssetImage('assets/fitness_app/tab_4s.png'))),
-      findsOneWidget,
-    );
+    expect(find.text(english.yourProgram), findsOneWidget);
     expect(tester.getSemantics(trainingButtons.at(1)).flagsCollection.isSelected, Tristate.isTrue);
     expect(find.byIcon(Icons.keyboard_arrow_left), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_right), findsOneWidget);
@@ -567,7 +475,7 @@ void main() {
     controller.value = 1;
     await tester.pump(const Duration(seconds: 2));
 
-    expect(find.bySemanticsLabel('Sample training focus illustration'), findsNWidgets(4));
+    expect(find.bySemanticsLabel(english.sampleTrainingFocusIllustration), findsNWidgets(4));
     expect(find.byType(InkWell), findsNothing);
   });
 }

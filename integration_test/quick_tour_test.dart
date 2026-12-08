@@ -63,6 +63,7 @@ void main() {
       final checkpoint = File('${directory.path}/pending-${item?.destination.name ?? "support"}.txt');
       void starting(String name) => checkpoint.writeAsStringSync(name, flush: true);
       starting(item?.destination.name ?? 'gallery');
+      late final l10n = AppLocalizations.of(tester.element(find.byType(Navigator).first));
       final text = find.text;
       final tip = find.byTooltip;
       final semantics = find.bySemanticsLabel;
@@ -167,7 +168,7 @@ void main() {
 
       final grid = find.byType(GridView);
       final field = find.byType(TextField);
-      final drawer = tip('Open navigation menu');
+      final drawer = tip(l10n.openNavigationMenu);
       final drawerPanel = find.byType(AppDrawer);
       Finder drawerItem(String label) =>
           isTabletTour ? find.descendant(of: drawerPanel, matching: text(label)) : text(label);
@@ -185,14 +186,14 @@ void main() {
 
       await binding.convertFlutterSurfaceToImage();
       if (item == null) {
-        await shot('gallery', tip('Show one column'));
-        await visit('gallery-single-column', tip('Show one column'), tip('Show multiple columns'));
-        await tap(tip('Show multiple columns'));
-        if (isTabletTour) await ready(tip('Show one column'));
+        await shot('gallery', tip(l10n.showOneColumn));
+        await visit('gallery-single-column', tip(l10n.showOneColumn), tip(l10n.showMultipleColumns));
+        await tap(tip(l10n.showMultipleColumns));
+        if (isTabletTour) await ready(tip(l10n.showOneColumn));
         starting('navigation-menu');
         await openDrawer();
-        await shot('navigation-menu', drawerItem('Help'));
-        await visit('help', drawerItem('Help'), text('How can we help you?'));
+        await shot('navigation-menu', drawerItem(l10n.help));
+        await visit('help', drawerItem(l10n.help), text(l10n.helpTitle));
 
         // Keep external handlers closed while exercising the actual app recovery UI.
         final messenger = tester.binding.defaultBinaryMessenger;
@@ -200,26 +201,26 @@ void main() {
         final mail = _TourMailHandler();
         UrlLauncherPlatform.instance = mail;
         addTearDown(() => UrlLauncherPlatform.instance = originalHandler);
-        final emailError = find.textContaining('No email app is available');
+        final emailError = find.textContaining(l10n.emailUnavailable(AppIdentity.supportEmail));
         starting('help-opening');
         await tap(find.byType(FilledButton));
         expect(mail.request?.scheme, 'mailto');
         expect(mail.request?.path, AppIdentity.supportEmail);
-        await shot('help-opening', text('Opening…'));
+        await shot('help-opening', text(l10n.opening));
         mail.response.complete(false);
         await shot('help-email-unavailable', emailError);
-        await section('feedback', 'Feedback', text('Your Feedback'));
-        await visit('feedback-required', text('Send'), text('Enter your feedback before sending.'));
+        await section('feedback', l10n.feedback, text(l10n.feedbackTitle));
+        await visit('feedback-required', text(l10n.send), text(l10n.feedbackRequired));
         await tester.enterText(field, 'Quick tour draft');
         await shot('feedback-draft', text('Quick tour draft'));
         mail.response = Completer<bool>();
-        await visit('feedback-opening', text('Send'), text('Opening…'));
+        await visit('feedback-opening', text(l10n.send), text(l10n.opening));
         mail.response.complete(false);
         await shot('feedback-email-unavailable', emailError);
         mail.response = Completer<bool>()..complete(true);
-        await visit('feedback-email-ready', text('Send'), find.textContaining('Your email app is ready.'));
+        await visit('feedback-email-ready', text(l10n.send), find.textContaining(l10n.emailReady));
 
-        await section('invite', 'Invite friends', text('Invite Your Friends'));
+        await section('invite', l10n.inviteFriends, text(l10n.inviteTitle));
         const share = MethodChannel('dev.fluttercommunity.plus/share');
         final shareResponse = Completer<void>();
         messenger.setMockMethodCallHandler(share, (_) async {
@@ -227,13 +228,13 @@ void main() {
           throw PlatformException(code: 'unavailable');
         });
         addTearDown(() => messenger.setMockMethodCallHandler(share, null));
-        await visit('invite-opening', text('Share'), text('Opening…'));
+        await visit('invite-opening', text(l10n.share), text(l10n.opening));
         shareResponse.complete();
-        await shot('invite-unavailable', text('Sharing is temporarily unavailable.'));
-        await section('about', 'About', text('Open source'));
+        await shot('invite-unavailable', text(l10n.sharingUnavailable));
+        await section('about', l10n.about, text(l10n.openSource));
         final packages = find.byType(ListTile);
         starting('licenses');
-        await tap(text('Open-source licenses'));
+        await tap(text(l10n.openSourceLicenses));
         // Package rows belong to a nested Navigator. Await the outer page transition too.
         await ready(find.byType(LicensePage));
         await shot('licenses', packages);
@@ -252,12 +253,11 @@ void main() {
         await gone(licensePage);
         await ready(drawer);
         await openDrawer();
-        await tap(drawerItem('Home'));
-        await visit('appearance-menu', tip('Appearance: System'), key('appearance-system'));
+        await tap(drawerItem(l10n.home));
+        await visit('appearance-menu', tip(l10n.appearanceLabel(l10n.systemAppearance)), key('appearance-system'));
         await tap(key('appearance-system'));
         await gone(key('appearance-system'));
       } else {
-        final l10n = AppLocalizations.of(tester.element(grid));
         final label = item.title(l10n);
         starting(label);
         final card = semantics(label);
@@ -269,115 +269,115 @@ void main() {
         await tap(card);
         switch (item.destination) {
           case TemplateGalleryDestination.hotelBooking:
-            await shot('hotel', text('Explore'));
-            await visit('hotel-calendar', text('Choose date'), text('Apply'));
-            await back(text('Explore'));
-            await visit('hotel-filters', text('Filter'), text('Filters'));
-            await back(text('Explore'));
+            await shot('hotel', text(l10n.explore));
+            await visit('hotel-calendar', text(l10n.chooseDate), text(l10n.apply));
+            await back(text(l10n.explore));
+            await visit('hotel-filters', text(l10n.filter), text(l10n.filters));
+            await back(text(l10n.explore));
             await tester.enterText(field, 'unmatched');
-            await tap(tip('Search sample hotels'));
-            await shot('hotel-no-results', text('0 sample hotels'));
+            await tap(tip(l10n.searchSampleHotels));
+            await shot('hotel-no-results', text(l10n.valueSampleHotels(0)));
           case TemplateGalleryDestination.fitness:
-            await shot('fitness-diary', text('My Diary'));
-            await visit('fitness-training', semantics('Training'), text('Your program'));
+            await shot('fitness-diary', text(l10n.myDiary));
+            await visit('fitness-training', semantics(l10n.training), text(l10n.yourProgram));
           case TemplateGalleryDestination.designCourse:
-            await shot('courses', text('Choose your'));
-            await visit('course-detail', text('User Interface Design'), tip('Save sample course'));
-            await back(text('Choose your'));
+            await shot('courses', text(l10n.chooseYour));
+            await visit('course-detail', text(l10n.userInterfaceDesign), tip(l10n.saveSampleCourse));
+            await back(text(l10n.chooseYour));
             await visit(
               'course-empty-category',
-              text('Coding'),
-              text('No sample courses are included in this category.'),
+              text(l10n.coding),
+              text(l10n.noSampleCoursesAreIncludedInThisCategory),
             );
             await tester.enterText(find.byType(TextFormField), 'unmatched');
-            await shot('course-empty-search', text('No sample courses match your search.'));
+            await shot('course-empty-search', text(l10n.noSampleCoursesMatchYourSearch));
           case TemplateGalleryDestination.personalFinance:
-            await shot('finance', text('Money and crypto, together'));
-            await visit('finance-preview', semantics('Send'), text('Send is shown as an interface preview.'));
-            for (final (tab, heading) in [
-              ('Activity', 'A clear view of every sample transaction.'),
-              ('Cards', 'Manage your sample cards and limits.'),
-              ('Profile', 'Demo profile'),
+            await shot('finance', text(l10n.moneyAndCryptoTogether));
+            await visit(
+              'finance-preview',
+              semantics(l10n.send),
+              text(l10n.valueIsShownAsAnInterfacePreview(l10n.send)),
+            );
+            for (final (name, tab, heading) in [
+              ('activity', l10n.activity, l10n.aClearViewOfEverySampleTransaction),
+              ('cards', l10n.cards, l10n.manageYourSampleCardsAndLimits),
+              ('profile', l10n.profile, l10n.demoProfile),
             ]) {
-              await visit('finance-${tab.toLowerCase()}', semantics(tab), text(heading));
+              await visit('finance-$name', semantics(tab), text(heading));
             }
           case TemplateGalleryDestination.dating:
-            await shot('dating', text('CURATED CONNECTIONS / TONIGHT'));
-            await visit('dating-inbox', tip('Open conversations'), text('Messages'));
+            await shot('dating', text(l10n.curatedConnectionsTonight));
+            await visit('dating-inbox', tip(l10n.openConversations), text(l10n.messages));
             await visit(
               'dating-new-preview',
-              tip('Start a conversation'),
-              text('New conversations are ready to connect.'),
+              tip(l10n.startAConversation),
+              text(l10n.newConversationsAreReadyToConnect),
             );
             await visit(
               'dating-chat',
-              semantics('Open conversation with Ari'),
-              text('You and Ari found a little common ground.'),
+              semantics(l10n.openConversationWithValue('Ari')),
+              text(l10n.youAndValueFoundALittleCommonGround('Ari')),
             );
             await visit(
               'dating-details-preview',
-              tip('Conversation details'),
-              text('Conversation details are ready to connect.'),
+              tip(l10n.conversationDetails),
+              text(l10n.conversationDetailsAreReadyToConnect),
             );
-            await visit('dating-attachment-preview', tip('Add attachment'), text('Attachments are ready to connect.'));
-            await back(text('Messages'));
-            await back(tip('Open conversations'));
+            await visit('dating-attachment-preview', tip(l10n.addAttachment), text(l10n.attachmentsAreReadyToConnect));
+            await back(text(l10n.messages));
+            await back(tip(l10n.openConversations));
           case TemplateGalleryDestination.languageLearning:
-            await shot('language', text('Order food with confidence'));
-            await visit('language-lesson', key('language-current-lesson'), text('Choose the best reply'));
-            await visit('lesson-incorrect', text('Bonne nuit!'), text('Almost. Pick the reply that orders a coffee.'));
-            await visit(
-              'lesson-correct',
-              text('Un café, s’il vous plaît.'),
-              text('Perfect — that’s a polite way to order.'),
-            );
-            await tap(text('Continue'));
+            await shot('language', text(l10n.orderFoodWithConfidence));
+            await visit('language-lesson', key('language-current-lesson'), text(l10n.chooseTheBestReply));
+            await visit('lesson-incorrect', text(l10n.bonneNuit), text(l10n.almostPickTheReplyThatOrdersACoffee));
+            await visit('lesson-correct', text(l10n.unCafSilVousPlaT), text(l10n.perfectThatsAPoliteWayToOrder));
+            await tap(text(l10n.continueAction));
           case TemplateGalleryDestination.socialFeed:
-            await shot('social-feed', text('SOCIAL FEED'));
-            await visit('social-following', text('Following'), text('FROM YOUR CIRCLE'));
-            await visit('social-thread', text('Mara Chen'), text('Thread'));
+            await shot('social-feed', text(l10n.socialFeed));
+            await visit('social-following', text(l10n.following), text(l10n.fromYourCircle));
+            await visit('social-thread', text('Mara Chen'), text(l10n.thread));
             await tester.enterText(field, 'Sample reply');
-            await visit('social-reply', tip('Send reply'), text('Reply published'));
-            await back(text('SOCIAL FEED'));
-            await visit('social-compose', tip('Create a post'), key('social-composer'));
+            await visit('social-reply', tip(l10n.sendReply), text(l10n.replyPublished));
+            await back(text(l10n.socialFeed));
+            await visit('social-compose', tip(l10n.createAPost), key('social-composer'));
             await tester.enterText(key('social-composer'), 'Sample tour post');
-            await visit('social-published', text('Publish'), text('Sample tour post'));
+            await visit('social-published', text(l10n.publish), text('Sample tour post'));
           case TemplateGalleryDestination.bankingSuperApp:
-            await shot('banking', text('TOTAL BALANCE'));
-            await visit('bank-transfer', text('Send'), text('Send money'));
+            await shot('banking', text(l10n.totalBalanceUpper));
+            await visit('bank-transfer', text(l10n.send), text(l10n.sendMoney));
             await tap(text('Lea'));
             await visit(
               'bank-transfer-confirmation',
-              find.widgetWithText(FilledButton, 'Send to Lea'),
-              text('Money sent to Lea'),
+              find.widgetWithText(FilledButton, l10n.sendToValue('Lea')),
+              text(l10n.moneySentToValue('Lea')),
             );
-            for (final (tab, heading) in [
-              ('Payments', 'New recipient'),
-              ('Cards', 'Debit'),
-              ('Benefits', 'WEEKEND ESCAPE'),
+            for (final (name, tab, heading) in [
+              ('payments', l10n.payments, l10n.newRecipient),
+              ('cards', l10n.cards, l10n.debit),
+              ('benefits', l10n.benefits, l10n.weekendEscape),
             ]) {
-              await visit('bank-${tab.toLowerCase()}', semantics(tab), text(heading));
+              await visit('bank-$name', semantics(tab), text(heading));
             }
           case TemplateGalleryDestination.channelMessenger:
-            await shot('channels', text('Archived chats'));
-            await visit('channel-message-sheet', tip('New message'), text('Start a conversation'));
-            await back(text('Archived chats'));
-            await visit('channels-unread', find.widgetWithText(InkWell, 'Unread'), text('Studio Crew'));
-            await visit('group-conversation', text('Studio Crew'), text('5 members · 3 online'));
-            await back(text('Archived chats'));
-            await visit('channels-filter', find.widgetWithText(InkWell, 'Channels'), text('City Signals'));
-            await visit('channel-detail', text('Design Dispatch'), text('Subscribed'));
-            await back(text('Archived chats'));
+            await shot('channels', text(l10n.archivedChats));
+            await visit('channel-message-sheet', tip(l10n.newMessage), text(l10n.startAConversation));
+            await back(text(l10n.archivedChats));
+            await visit('channels-unread', find.widgetWithText(InkWell, l10n.unread), text(l10n.studioCrew));
+            await visit('group-conversation', text(l10n.studioCrew), text(l10n.sample5Members3Online));
+            await back(text(l10n.archivedChats));
+            await visit('channels-filter', find.widgetWithText(InkWell, l10n.channels), text(l10n.citySignals));
+            await visit('channel-detail', text(l10n.designDispatch), text(l10n.subscribed));
+            await back(text(l10n.archivedChats));
           case TemplateGalleryDestination.privateMessenger:
-            await shot('private-chats', text('The garden table is booked 🌿'));
+            await shot('private-chats', text(l10n.theGardenTableIsBooked));
             await visit('private-chat', find.byType(PrivateConversationTile).first, key('private-chat-composer'));
-            await back(text('The garden table is booked 🌿'));
-            for (final (tab, heading) in [
-              ('Updates', 'Status updates'),
-              ('Communities', l10n.neighbourhoodGarden),
-              ('Calls', 'Group video'),
+            await back(text(l10n.theGardenTableIsBooked));
+            for (final (name, tab, heading) in [
+              ('updates', l10n.updates, l10n.statusUpdates),
+              ('communities', l10n.communities, l10n.neighbourhoodGarden),
+              ('calls', l10n.calls, l10n.today1420GroupVideo),
             ]) {
-              await visit('private-${tab.toLowerCase()}', semantics(tab).last, find.textContaining(heading));
+              await visit('private-$name', semantics(tab).last, find.textContaining(heading));
             }
         }
         await back(grid);
@@ -392,11 +392,12 @@ void main() {
     addTearDown(navigation.stop);
     await app.main();
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    final l10n = AppLocalizations.of(tester.element(find.byType(Navigator).first));
+    await tester.tap(find.byTooltip(l10n.openNavigationMenu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Invite friends'));
+    await tester.tap(find.text(l10n.inviteFriends));
     await tester.pumpAndSettle();
-    final button = find.widgetWithText(FilledButton, 'Share');
+    final button = find.widgetWithText(FilledButton, l10n.share);
     await tester.ensureVisible(button);
     final dir = Directory('${Directory.systemTemp.path}/quick-tour');
     final pending = File('${dir.path}/pending-share.txt');

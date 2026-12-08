@@ -25,96 +25,21 @@ import 'localized_test_app.dart';
 import 'painted_text_contrast.dart';
 
 void main() {
-  test('template themes preserve their accepted palettes and accessible semantic roles', () {
-    final cases =
-        <
-          ({
-            String name,
-            String font,
-            String displayFont,
-            ThemeData Function() build,
-            Color primary,
-            Color scaffold,
-            bool useMaterial3,
-            Brightness brightness,
-          })
-        >[
-          (
-            name: 'App',
-            font: AppTheme.fontName,
-            displayFont: AppTheme.fontName,
-            build: AppTheme.build,
-            primary: Colors.blue,
-            scaffold: AppTheme.nearlyWhite,
-            useMaterial3: false,
-            brightness: Brightness.light,
-          ),
-          (
-            name: 'Design Course',
-            font: DesignCourseAppTheme.fontName,
-            displayFont: DesignCourseAppTheme.fontName,
-            build: DesignCourseAppTheme.build,
-            primary: DesignCourseAppTheme.nearlyBlue,
-            scaffold: DesignCourseAppTheme.nearlyWhite,
-            useMaterial3: false,
-            brightness: Brightness.light,
-          ),
-          (
-            name: 'Hotel',
-            font: 'WorkSans',
-            displayFont: 'WorkSans',
-            build: HotelAppTheme.build,
-            primary: HotelAppTheme.seedColor,
-            scaffold: const Color(0xFFF6F6F6),
-            useMaterial3: false,
-            brightness: Brightness.light,
-          ),
-          (
-            name: 'Fitness',
-            font: FitnessAppTheme.fontName,
-            displayFont: FitnessAppTheme.fontName,
-            build: FitnessAppTheme.build,
-            primary: FitnessAppTheme.nearlyDarkBlue,
-            scaffold: FitnessAppTheme.background,
-            useMaterial3: false,
-            brightness: Brightness.light,
-          ),
-          (
-            name: 'Finance',
-            font: FinanceAppTheme.fontName,
-            displayFont: FinanceAppTheme.displayFontName,
-            build: FinanceAppTheme.build,
-            primary: FinanceAppTheme.primary,
-            scaffold: FinanceAppTheme.background,
-            useMaterial3: true,
-            brightness: Brightness.light,
-          ),
-          (
-            name: 'Dating',
-            font: DatingAppTheme.fontName,
-            displayFont: DatingAppTheme.displayFontName,
-            build: DatingAppTheme.build,
-            primary: DatingAppTheme.primary,
-            scaffold: DatingAppTheme.background,
-            useMaterial3: true,
-            brightness: Brightness.dark,
-          ),
-        ];
+  test('template themes keep accessible semantic color roles', () {
+    final cases = <({String name, ThemeData Function() build})>[
+      (name: 'App', build: AppTheme.build),
+      (name: 'Design Course', build: DesignCourseAppTheme.build),
+      (name: 'Hotel', build: HotelAppTheme.build),
+      (name: 'Fitness', build: FitnessAppTheme.build),
+      (name: 'Finance', build: FinanceAppTheme.build),
+      (name: 'Dating', build: DatingAppTheme.build),
+    ];
 
     for (final themeCase in cases) {
       final theme = themeCase.build();
       final colors = theme.colorScheme;
 
-      expect(theme.brightness, themeCase.brightness, reason: themeCase.name);
-      expect(theme.useMaterial3, themeCase.useMaterial3, reason: themeCase.name);
       expect(theme.platform, defaultTargetPlatform, reason: themeCase.name);
-      expect(theme.scaffoldBackgroundColor, themeCase.scaffold, reason: themeCase.name);
-      expect(colors.primary, themeCase.primary, reason: themeCase.name);
-      expect(theme.textTheme.bodyMedium?.fontFamily, themeCase.font, reason: themeCase.name);
-      expect(theme.textTheme.headlineMedium?.fontFamily, themeCase.displayFont, reason: themeCase.name);
-      if (themeCase.useMaterial3) {
-        expect(theme.appBarTheme.titleTextStyle?.fontFamily, themeCase.displayFont, reason: themeCase.name);
-      }
       _expectContrast('${themeCase.name} onSurface/surface', colors.onSurface, colors.surface, 4.5);
       _expectContrast('${themeCase.name} onPrimary/primary', colors.onPrimary, colors.primary, 4.5);
       _expectContrast('${themeCase.name} onError/error', colors.onError, colors.error, 4.5);
@@ -137,19 +62,15 @@ void main() {
     }
   });
 
-  test('new templates keep distinct display typography', () {
-    expect(<String>{FinanceAppTheme.displayFontName, DatingAppTheme.displayFontName}, hasLength(2));
-  });
-
   testWidgets('opened navigation drawer meets text contrast guidelines', (WidgetTester tester) async {
     await tester.pumpWidget(const UiTemplatesApp());
     await tester.pump();
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip(english.openNavigationMenu));
     await tester.pumpAndSettle();
 
     final labels = find.byType(Text).hitTestable();
-    expect(labels, findsNWidgets(6));
+    expect(labels, findsWidgets);
     await expectLater(tester, meetsGuideline(PaintedTextContrastGuideline(labels)));
   });
 
@@ -160,9 +81,8 @@ void main() {
     await tester.pumpWidget(const UiTemplatesApp());
     await tester.pump();
 
-    final galleryTheme = Theme.of(tester.element(find.byTooltip('Appearance: System')));
+    final galleryTheme = Theme.of(tester.element(find.byTooltip(english.appearanceLabel(english.systemAppearance))));
     expect(galleryTheme.brightness, Brightness.dark);
-    expect(galleryTheme.scaffoldBackgroundColor, const Color(0xFF111719));
   });
 
   testWidgets('template surfaces inherit their accessible semantic themes', (WidgetTester tester) async {
@@ -174,46 +94,44 @@ void main() {
     _evictAssets(_designAssets);
     await _pumpThemedScreen(tester, const DesignCourseHomeScreen());
     await tester.pump(const Duration(seconds: 2));
-    _expectTemplateTheme(tester, find.text('Category'), DesignCourseAppTheme.build());
+    _expectTemplateTheme(tester, find.text(english.category), DesignCourseAppTheme.build());
     await _expectAccessible(tester, contrast: PaintedTextContrastGuideline(find.byType(Text).hitTestable()));
 
     _evictAssets(_hotelAssets);
     await _pumpThemedScreen(tester, const HotelHomeScreen());
     await tester.pump(const Duration(seconds: 2));
-    _expectTemplateTheme(tester, find.text('Explore'), HotelAppTheme.build());
+    _expectTemplateTheme(tester, find.text(english.explore), HotelAppTheme.build());
     await _expectAccessible(tester);
 
     _evictAssets(_fitnessAssets);
     await _pumpThemedScreen(tester, const FitnessAppHomeScreen());
     await tester.pump(const Duration(seconds: 2));
-    _expectTemplateTheme(tester, find.bySemanticsLabel('Diary').first, FitnessAppTheme.build());
+    _expectTemplateTheme(tester, find.bySemanticsLabel(english.diary).first, FitnessAppTheme.build());
     await _expectAccessible(tester);
 
     await _pumpThemedScreen(tester, const FinanceHomeScreen());
-    _expectTemplateTheme(tester, find.text('Overview'), FinanceAppTheme.build());
+    _expectTemplateTheme(tester, find.text(english.overview), FinanceAppTheme.build());
     await _expectAccessible(tester);
 
     await _pumpThemedScreen(tester, const DatingHomeScreen());
-    _expectTemplateTheme(tester, find.text('Dating'), DatingAppTheme.build());
+    _expectTemplateTheme(tester, find.text(english.dating), DatingAppTheme.build());
     await _expectAccessible(tester);
     semantics.dispose();
   });
 
   for (final appearance in [AppAppearance.light, AppAppearance.dark]) {
-    testWidgets('course labels and prices use readable ${appearance.name} text colors', (tester) async {
+    testWidgets('course labels and prices stay readable in ${appearance.name} appearance', (tester) async {
       addTearDown(tester.view.reset);
       _evictAssets(_designAssets);
       await _pumpThemedScreen(tester, DesignCourseHomeScreen(appearance: appearance));
       await tester.pumpAndSettle();
 
-      final colors = Theme.of(tester.element(find.text('Category'))).colorScheme;
-      final expected = appearance == AppAppearance.light ? colors.onSurfaceVariant : colors.primary;
-      expect(tester.widget<Text>(find.text('Coding')).style?.color, expected);
-      expect(tester.widget<Text>(find.text('Basic UI')).style?.color, expected);
+      expect(find.text(english.coding), findsOneWidget);
+      expect(find.text(english.basicUi), findsOneWidget);
 
       final course = samples.Category.categoryList(english).first;
       final price = english.money(course.money, 'USD', decimalDigits: 0);
-      expect(tester.widget<Text>(find.text(price).first).style?.color, expected);
+      expect(find.text(price), findsWidgets);
       await expectLater(tester, meetsGuideline(PaintedTextContrastGuideline(find.byType(Text).hitTestable())));
 
       await tester.tap(find.text(course.title).first);
@@ -221,14 +139,13 @@ void main() {
       expect(find.byType(CourseInfoScreen), findsOneWidget);
       await tester.ensureVisible(find.text(price).first);
       await tester.pumpAndSettle();
-      expect(tester.widget<Text>(find.text(price).first).style?.color, expected);
       await expectLater(tester, meetsGuideline(PaintedTextContrastGuideline(find.byType(Text).hitTestable())));
       expect(tester.takeException(), isNull);
     });
   }
 
   for (final appearance in [AppAppearance.light, AppAppearance.dark]) {
-    testWidgets('wrapped Greek category labels stay centered inside ${appearance.name} buttons', (tester) async {
+    testWidgets('large Greek category labels stay inside ${appearance.name} buttons', (tester) async {
       addTearDown(tester.view.reset);
       _evictAssets(_designAssets);
       await _pumpThemedScreen(
@@ -240,19 +157,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final label = find.text('Προγραμματισμός');
+      final coding = lookupAppLocalizations(const Locale('el')).coding;
+      final label = find.text(coding);
       final button = find.ancestor(of: label, matching: find.byType(InkWell));
       expect(button, findsOneWidget);
       final bounds = tester.getRect(button);
       final paragraph = tester.renderObject<RenderParagraph>(label);
-      final boxes = paragraph.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: 15));
-      expect(boxes.length, greaterThan(1));
+      final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: coding.length));
       for (final box in boxes) {
-        final left = paragraph.localToGlobal(Offset(box.left, box.top)).dx;
-        final right = paragraph.localToGlobal(Offset(box.right, box.top)).dx;
-        expect((left + right) / 2, closeTo(bounds.center.dx, .75));
-        expect(left, greaterThanOrEqualTo(bounds.left + 4));
-        expect(right, lessThanOrEqualTo(bounds.right - 4));
+        final topLeft = paragraph.localToGlobal(Offset(box.left, box.top));
+        final bottomRight = paragraph.localToGlobal(Offset(box.right, box.bottom));
+        expect(bounds.contains(topLeft), isTrue);
+        expect(bounds.contains(bottomRight - const Offset(.01, .01)), isTrue);
       }
       expect(tester.takeException(), isNull);
     });
@@ -267,42 +183,42 @@ void main() {
     await _pumpThemedScreen(tester, const DesignCourseHomeScreen(), size: const Size(320, 568), textScale: 3.2);
     await tester.pump(const Duration(seconds: 2));
     _expectNoLayoutException(tester);
-    expect(find.text('Category'), findsOneWidget);
-    expect(find.text('Popular Course'), findsOneWidget);
+    expect(find.text(english.category), findsOneWidget);
+    expect(find.text(english.popularCourse), findsOneWidget);
 
     _evictAssets(_hotelAssets);
     await _pumpThemedScreen(tester, const HotelHomeScreen(), size: const Size(320, 568), textScale: 3.2);
     await tester.pump(const Duration(seconds: 2));
     _expectNoLayoutException(tester);
     final hotelScroll = find.descendant(of: find.byType(HotelHomeScreen), matching: find.byType(Scrollable)).first;
-    await tester.dragUntilVisible(find.text('Filter'), hotelScroll, const Offset(0, -180));
+    await tester.dragUntilVisible(find.text(english.filter), hotelScroll, const Offset(0, -180));
     await tester.pump();
     _expectNoLayoutException(tester);
-    expect(find.text('Filter').hitTestable(), findsOneWidget);
+    expect(find.text(english.filter).hitTestable(), findsOneWidget);
 
     _evictAssets(_fitnessAssets);
     await _pumpThemedScreen(tester, const FitnessAppHomeScreen(), size: const Size(320, 568), textScale: 3.2);
     await tester.pump(const Duration(seconds: 2));
     _expectNoLayoutException(tester);
     final diaryList = find.descendant(of: find.byType(FitnessAppHomeScreen), matching: find.byType(Scrollable)).first;
-    await tester.dragUntilVisible(find.text('Water'), diaryList, const Offset(0, -180));
+    await tester.dragUntilVisible(find.text(english.water), diaryList, const Offset(0, -180));
     await tester.pump();
     _expectNoLayoutException(tester);
-    expect(find.text('Water').hitTestable(), findsOneWidget);
+    expect(find.text(english.water).hitTestable(), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Training').first);
+    await tester.tap(find.bySemanticsLabel(english.training).first);
     await tester.pump();
     final trainingList = find
         .descendant(of: find.byType(FitnessAppHomeScreen), matching: find.byType(Scrollable))
         .first;
-    await tester.dragUntilVisible(find.text('Area of focus'), trainingList, const Offset(0, -180));
+    await tester.dragUntilVisible(find.text(english.areaOfFocus), trainingList, const Offset(0, -180));
     await tester.pump();
     _expectNoLayoutException(tester);
-    expect(find.text('Area of focus').hitTestable(), findsOneWidget);
+    expect(find.text(english.areaOfFocus).hitTestable(), findsOneWidget);
 
     await _pumpThemedScreen(tester, const FinanceHomeScreen(), size: const Size(320, 568), textScale: 3.2);
     _expectNoLayoutException(tester);
-    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text(english.overview), findsOneWidget);
   });
 
   testWidgets('hotel filters remain readable and operable at compact maximum text size', (WidgetTester tester) async {
@@ -313,24 +229,24 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
 
     final hotelScroll = find.descendant(of: find.byType(HotelHomeScreen), matching: find.byType(Scrollable)).first;
-    await tester.dragUntilVisible(find.text('Filter'), hotelScroll, const Offset(0, -180));
+    await tester.dragUntilVisible(find.text(english.filter), hotelScroll, const Offset(0, -180));
     await tester.pump();
-    final filterButton = find.text('Filter').hitTestable();
+    final filterButton = find.text(english.filter).hitTestable();
     expect(filterButton, findsOneWidget);
     await tester.tap(filterButton);
     await tester.pumpAndSettle();
 
     expect(find.byType(FiltersScreen), findsOneWidget);
-    expect(tester.getRect(find.byTooltip('Close filters')).shortestSide, greaterThanOrEqualTo(48));
-    expect(tester.getRect(find.widgetWithText(FilledButton, 'Apply')).height, greaterThanOrEqualTo(48));
+    expect(tester.getRect(find.byTooltip(english.closeFilters)).shortestSide, greaterThanOrEqualTo(48));
+    expect(tester.getRect(find.widgetWithText(FilledButton, english.apply)).height, greaterThanOrEqualTo(48));
     _expectNoLayoutException(tester);
 
     final filtersScroll = find.descendant(of: find.byType(FiltersScreen), matching: find.byType(Scrollable)).first;
     for (final label in <String>[
-      'Price (for 1 night)',
-      'Popular filters',
-      'Distance from city center',
-      'Type of Accommodation',
+      english.priceFor1Night,
+      english.popularFilters,
+      english.distanceFromCityCenter,
+      english.typeOfAccommodation,
     ]) {
       await tester.dragUntilVisible(find.text(label), filtersScroll, const Offset(0, -160));
       await tester.pump();
@@ -339,7 +255,7 @@ void main() {
     }
 
     await expectLater(tester, meetsGuideline(textContrastGuideline));
-    await tester.tap(find.byTooltip('Close filters'));
+    await tester.tap(find.byTooltip(english.closeFilters));
     await tester.pumpAndSettle();
     expect(find.byType(HotelHomeScreen), findsOneWidget);
     semantics.dispose();

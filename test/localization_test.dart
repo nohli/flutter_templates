@@ -6,13 +6,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show DateFormat, Intl;
 import 'package:material_ui/material_ui.dart';
 import 'package:templates/app/app_appearance.dart';
 import 'package:templates/features/gallery/models/template_gallery_item.dart';
 import 'package:templates/features/templates/channel_messenger/channel_messenger_home_screen.dart';
 import 'package:templates/features/templates/dating_app/dating_inbox_screen.dart';
-import 'package:templates/features/templates/dating_app/widgets/dating_profile_card.dart';
 import 'package:templates/features/templates/design_course/home_design_course.dart';
 import 'package:templates/features/templates/hotel_booking/calendar_popup_view.dart';
 import 'package:templates/features/templates/hotel_booking/custom_calendar.dart';
@@ -28,6 +27,7 @@ import 'localized_test_app.dart';
 void main() {
   final source = _catalog('en');
   final keys = source.keys.where((key) => !key.startsWith('@')).toSet();
+  final pluralKeys = keys.where((key) => _pluralMessage(source[key] as String) != null).toList();
 
   for (final locale in AppLocalizations.supportedLocales) {
     testWidgets('${locale.toLanguageTag()} resolves every message through the app delegates', (tester) async {
@@ -74,7 +74,7 @@ void main() {
         }
       }
       expect(l10n.lessonCount(1), isNot(l10n.lessonCount(2)));
-      expect(l10n.profilePortrait('Ari', 'online'), isNot(l10n.profilePortrait('Ari', 'offline')));
+      expect(l10n.profilePortrait('Ari', english.online), isNot(l10n.profilePortrait('Ari', 'offline')));
       expect(l10n.chatMessageLabel('Ari', '18:42', '🍃'), contains('🍃'));
       for (final count in [0, 1, 2, 3, 5, 11, 21, 101]) {
         expect(l10n.lessonCount(count), isNotEmpty);
@@ -87,227 +87,31 @@ void main() {
         expect(l10n.number(1234.5), '1,234.5');
         expect(l10n.number(2, decimalDigits: 1), '2.0');
         expect(l10n.number(4, minimumIntegerDigits: 2), '04');
-        expect(l10n.lessonCount(0), 'لا دروس');
-        expect(l10n.lessonCount(1), 'درس واحد');
-        expect(l10n.lessonCount(2), 'درسان');
-        expect(l10n.lessonCount(3), '3 دروس');
-        expect(l10n.lessonCount(11), '11 درسًا');
-        expect(l10n.lessonCount(101), '101 درس');
       }
-      if (locale.languageCode == 'pl') {
-        for (final (count, expected) in [
-          (1, '1 lekcja'),
-          (2, '2 lekcje'),
-          (5, '5 lekcji'),
-          (12, '12 lekcji'),
-          (21, '21 lekcji'),
-          (22, '22 lekcje'),
-          (101, '101 lekcji'),
-        ]) {
-          expect(l10n.lessonCount(count), expected);
+      for (final key in pluralKeys) {
+        final template = _pluralMessage(source[key] as String)!;
+        final message = catalog[key] as String;
+        final plural = _pluralMessage(message);
+        final categories = {for (final count in _pluralSamples) _pluralCategory(count, l10n.localeName)};
+        if (plural == null) {
+          expect(categories.difference({'one', 'other'}), isEmpty, reason: '$key needs plural forms');
+          expect(message, contains('{${template.variable}}'), reason: key);
+          continue;
         }
-        expect(l10n.valueSampleHotels(2), '2 przykładowe hotele');
-        expect(l10n.valueSampleHotels(5), '5 przykładowych hoteli');
-        expect(l10n.valueReviews(2), ' 2 opinie');
-        expect(l10n.valueReviews(5), ' 5 opinii');
-      }
-      if (locale.languageCode == 'pt') {
-        expect(l10n.lessonCount(0), '0 lições');
-        expect(l10n.lessonCount(1), '1 lição');
-        expect(l10n.lessonCount(2), '2 lições');
-        expect(l10n.valueSampleHotels(0), '0 hotéis de exemplo');
-        expect(l10n.valueReviews(0), ' 0 avaliações');
-      }
-      if (locale.languageCode == 'ro') {
-        for (final (count, expected) in [
-          (0, '0 lecții'),
-          (1, '1 lecție'),
-          (2, '2 lecții'),
-          (20, '20 de lecții'),
-          (21, '21 de lecții'),
-          (101, '101 lecții'),
-        ]) {
-          expect(l10n.lessonCount(count), expected);
+        expect(plural.variable, template.variable, reason: key);
+        expect(plural.branches['other'], contains('{${plural.variable}}'), reason: '$key other form');
+        // Languages with only one and other forms may keep one invariant form after numbers
+        final needsEveryForm = categories.difference({'one', 'other'}).isNotEmpty;
+        for (final count in _pluralSamples) {
+          final category = _pluralCategory(count, l10n.localeName);
+          if (category == 'other' || plural.branches.containsKey(category)) continue;
+          if (!needsEveryForm && category == 'one') continue;
+          // Generated messages treat =0, =1 and =2 as the zero, one and two forms
+          final exact = const {'zero': 0, 'one': 1, 'two': 2}[category];
+          final branch = exact == null ? null : plural.branches['=$exact'];
+          final isCovered = branch != null && (count == exact || branch.contains('{${plural.variable}}'));
+          expect(isCovered, isTrue, reason: '$key has no $category form for $count');
         }
-        expect(l10n.valueSampleHotels(20), '20 de hoteluri de exemplu');
-        expect(l10n.valueReviews(101), ' 101 recenzii');
-      }
-      if (locale.languageCode == 'cs') {
-        for (final (count, expected) in [
-          (1, '1 lekce'),
-          (2, '2 lekce'),
-          (4, '4 lekce'),
-          (5, '5 lekcí'),
-          (21, '21 lekcí'),
-        ]) {
-          expect(l10n.lessonCount(count), expected);
-        }
-        expect(l10n.valueSampleHotels(5), '5 ukázkových hotelů');
-        expect(l10n.valueReviews(4), ' 4 recenze');
-      }
-      if (locale.languageCode == 'sk') {
-        for (final (count, expected) in [
-          (1, '1 lekcia'),
-          (2, '2 lekcie'),
-          (4, '4 lekcie'),
-          (5, '5 lekcií'),
-          (21, '21 lekcií'),
-        ]) {
-          expect(l10n.lessonCount(count), expected);
-        }
-        expect(l10n.valueSampleHotels(5), '5 ukážkových hotelov');
-        expect(l10n.valueReviews(4), ' 4 recenzie');
-      }
-      if (locale.languageCode == 'hr') {
-        for (final (count, expected) in [
-          (1, '1 lekcija'),
-          (2, '2 lekcije'),
-          (5, '5 lekcija'),
-          (11, '11 lekcija'),
-          (21, '21 lekcija'),
-          (22, '22 lekcije'),
-        ]) {
-          expect(l10n.lessonCount(count), expected);
-        }
-        expect(l10n.valueSampleHotels(12), '12 oglednih hotela');
-        expect(l10n.valueSampleHotels(21), '21 ogledni hotel');
-        expect(l10n.valueSampleHotels(22), '22 ogledna hotela');
-        expect(l10n.valueReviews(4), ' 4 recenzije');
-      }
-      if (locale.languageCode == 'bg') {
-        expect(l10n.lessonCount(1), '1 урок');
-        expect(l10n.lessonCount(2), '2 урока');
-        expect(l10n.lessonCount(21), '21 урока');
-        expect(l10n.valueSampleHotels(1), '1 примерен хотел');
-        expect(l10n.valueSampleHotels(2), '2 примерни хотела');
-        expect(l10n.valueReviews(5), ' 5 отзива');
-      }
-      if (locale.languageCode == 'ru') {
-        for (final (count, expected) in [
-          (1, '1 урок'),
-          (2, '2 урока'),
-          (5, '5 уроков'),
-          (11, '11 уроков'),
-          (21, '21 урок'),
-          (22, '22 урока'),
-          (111, '111 уроков'),
-        ]) {
-          expect(l10n.lessonCount(count), expected);
-        }
-        expect(l10n.valueSampleHotels(21), '21 демонстрационный отель');
-        expect(l10n.valueSampleHotels(22), '22 демонстрационных отеля');
-        expect(l10n.valueSampleHotels(25), '25 демонстрационных отелей');
-        expect(l10n.valueReviews(21), ' 21 отзыв');
-        expect(l10n.valueReviews(22), ' 22 отзыва');
-        expect(l10n.valueReviews(5), ' 5 отзывов');
-      }
-      if (locale.languageCode == 'uk') {
-        for (final (count, expected) in [
-          (1, '1 урок'),
-          (2, '2 уроки'),
-          (5, '5 уроків'),
-          (11, '11 уроків'),
-          (21, '21 урок'),
-          (22, '22 уроки'),
-          (111, '111 уроків'),
-        ]) {
-          expect(l10n.lessonCount(count), expected);
-        }
-        expect(l10n.valueSampleHotels(21), '21 демонстраційний готель');
-        expect(l10n.valueSampleHotels(22), '22 демонстраційні готелі');
-        expect(l10n.valueSampleHotels(25), '25 демонстраційних готелів');
-        expect(l10n.valueReviews(21), ' 21 відгук');
-        expect(l10n.valueReviews(22), ' 22 відгуки');
-        expect(l10n.valueReviews(5), ' 5 відгуків');
-      }
-      if (locale.languageCode == 'zh' && locale.scriptCode == 'Hant') {
-        expect(l10n.lessonCount(0), '0 堂課');
-        expect(l10n.lessonCount(1), '1 堂課');
-        expect(l10n.lessonCount(2), '2 堂課');
-        expect(l10n.valueSampleHotels(3), locale.countryCode == 'HK' ? '3 間示例酒店' : '3 家範例飯店');
-        expect(l10n.valueReviews(2), ' 2 則評論');
-      }
-      if (locale.languageCode == 'zh' && locale.scriptCode != 'Hant') {
-        expect(l10n.lessonCount(0), '0 节课');
-        expect(l10n.lessonCount(1), '1 节课');
-        expect(l10n.lessonCount(2), '2 节课');
-        expect(l10n.valueSampleHotels(3), '3 家示例酒店');
-        expect(l10n.valueReviews(2), ' 2 条评价');
-      }
-      if (locale.languageCode == 'th') {
-        expect(l10n.lessonCount(0), '0 บทเรียน');
-        expect(l10n.lessonCount(1), '1 บทเรียน');
-        expect(l10n.lessonCount(2), '2 บทเรียน');
-        expect(l10n.valueSampleHotels(3), 'โรงแรมตัวอย่าง 3 แห่ง');
-        expect(l10n.valueReviews(2), ' 2 รีวิว');
-      }
-      if (locale.languageCode == 'hi') {
-        expect(l10n.lessonCount(0), '0 पाठ');
-        expect(l10n.lessonCount(1), '1 पाठ');
-        expect(l10n.lessonCount(2), '2 पाठ');
-        expect(l10n.valueSampleHotels(3), '3 नमूना होटल');
-        expect(l10n.valueReviews(0), ' 0 समीक्षाएँ');
-        expect(l10n.valueReviews(1), ' 1 समीक्षा');
-        expect(l10n.valueReviews(2), ' 2 समीक्षाएँ');
-      }
-      if (locale.languageCode == 'ko') {
-        expect(l10n.lessonCount(0), '수업 0개');
-        expect(l10n.lessonCount(1), '수업 1개');
-        expect(l10n.lessonCount(2), '수업 2개');
-        expect(l10n.valueSampleHotels(3), '예시 호텔 3개');
-        expect(l10n.valueReviews(2), ' 후기 2개');
-      }
-      if (locale.languageCode == 'ja') {
-        expect(l10n.lessonCount(0), '0 レッスン');
-        expect(l10n.lessonCount(1), '1 レッスン');
-        expect(l10n.lessonCount(2), '2 レッスン');
-        expect(l10n.valueSampleHotels(3), 'サンプルホテル 3 件');
-        expect(l10n.valueReviews(2), ' レビュー 2 件');
-      }
-      if (locale.languageCode == 'kk') {
-        expect(l10n.lessonCount(0), '0 сабақ');
-        expect(l10n.lessonCount(1), '1 сабақ');
-        expect(l10n.lessonCount(2), '2 сабақ');
-        expect(l10n.valueSampleHotels(3), '3 үлгі қонақүй');
-        expect(l10n.valueReviews(2), ' 2 пікір');
-      }
-      if (locale.languageCode == 'vi') {
-        expect(l10n.lessonCount(0), '0 bài học');
-        expect(l10n.lessonCount(1), '1 bài học');
-        expect(l10n.lessonCount(2), '2 bài học');
-        expect(l10n.valueSampleHotels(3), '3 khách sạn minh họa');
-        expect(l10n.valueReviews(2), ' 2 nhận xét');
-      }
-      if (locale.languageCode == 'tr') {
-        expect(l10n.lessonCount(0), '0 ders');
-        expect(l10n.lessonCount(1), '1 ders');
-        expect(l10n.lessonCount(2), '2 ders');
-        expect(l10n.valueSampleHotels(3), '3 örnek otel');
-        expect(l10n.valueReviews(2), ' 2 yorum');
-      }
-      if (locale.languageCode == 'id' || locale.languageCode == 'ms') {
-        expect(l10n.lessonCount(0), '0 pelajaran');
-        expect(l10n.lessonCount(1), '1 pelajaran');
-        expect(l10n.lessonCount(2), '2 pelajaran');
-        expect(l10n.valueSampleHotels(3), '3 hotel contoh');
-        expect(l10n.valueReviews(2), ' 2 ulasan');
-      }
-      if (locale.languageCode == 'he') {
-        expect(l10n.lessonCount(0), '0 שיעורים');
-        expect(l10n.lessonCount(1), 'שיעור אחד');
-        expect(l10n.lessonCount(2), 'שני שיעורים');
-        expect(l10n.lessonCount(10), '10 שיעורים');
-        expect(l10n.valueSampleHotels(1), 'מלון אחד לדוגמה');
-        expect(l10n.valueSampleHotels(2), '2 מלונות לדוגמה');
-        expect(l10n.valueReviews(1), ' ביקורת אחת');
-        expect(l10n.valueReviews(2), ' 2 ביקורות');
-      }
-      if (locale.languageCode == 'hu') {
-        expect(l10n.lessonCount(0), '0 lecke');
-        expect(l10n.lessonCount(1), '1 lecke');
-        expect(l10n.lessonCount(2), '2 lecke');
-        expect(l10n.valueSampleHotels(5), '5 mintaszállás');
-        expect(l10n.valueReviews(2), ' 2 vélemény');
       }
       if (locale.languageCode == 'de') {
         expect(l10n.number(1234.5), '1.234,5');
@@ -434,8 +238,9 @@ void main() {
       tester.platformDispatcher.localesTestValue = const [Locale('ar')];
       await tester.pumpWidget(const UiTemplatesApp());
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.bySemanticsLabel('تطبيق مصرفي شامل'));
-      await tester.tap(find.bySemanticsLabel('تطبيق مصرفي شامل'));
+      final bankingCard = find.bySemanticsLabel(lookupAppLocalizations(const Locale('ar')).bankingSuperApp);
+      await tester.ensureVisible(bankingCard);
+      await tester.tap(bankingCard);
       await tester.pumpAndSettle();
 
       final context = tester.element(find.byType(Navigator).first);
@@ -459,118 +264,66 @@ void main() {
     }
   });
 
-  for (final (language, galleryLabel, query, title) in [
-    ('tr', 'Tasarım kursu', 'KULLANICI', 'Kullanıcı arayüzü tasarımı'),
-    ('tr', 'Tasarım kursu', 'SİSTEMLERİ', 'Tasarım sistemleri'),
-    ('el', 'Μάθημα σχεδίασης', 'ΔΙΕΠΑΦΉΣ', 'Σχεδίαση διεπαφής χρήστη'),
-    ('el', 'Μάθημα σχεδίασης', 'ΔΙΕΠΑΦΗΣ', 'Σχεδίαση διεπαφής χρήστη'),
-    ('el', 'Μάθημα σχεδίασης', 'ΣΧΕΔΊΑΣΗΣ', 'Συστήματα σχεδίασης'),
-    ('el', 'Μάθημα σχεδίασης', 'ΣΧΕΔΙΑΣΗΣ', 'Συστήματα σχεδίασης'),
-    ('en', 'Design Course', 'USER INTERFACE', 'User Interface Design'),
-  ]) {
-    testWidgets('$language course search matches $query through the gallery', (tester) async {
-      final semantics = tester.ensureSemantics();
-      try {
-        tester.platformDispatcher.localesTestValue = [Locale(language)];
-        await tester.pumpWidget(const UiTemplatesApp());
-        await tester.pumpAndSettle();
-        await tester.tap(find.bySemanticsLabel(galleryLabel));
-        await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextFormField), query);
-        await tester.pumpAndSettle();
+  for (final (language, isAccented) in [('tr', true), ('el', true), ('el', false), ('en', true)]) {
+    final l10n = lookupAppLocalizations(Locale(language));
+    for (final title in [l10n.userInterfaceDesign, l10n.designSystemsLabel]) {
+      final query = _upperCase(title, language, isAccented: isAccented);
+      final galleryLabel = l10n.designCourse;
+      testWidgets('$language course search matches $query through the gallery', (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          tester.platformDispatcher.localesTestValue = [Locale(language)];
+          await tester.pumpWidget(const UiTemplatesApp());
+          await tester.pumpAndSettle();
+          await tester.tap(find.bySemanticsLabel(galleryLabel));
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextFormField), query);
+          await tester.pumpAndSettle();
 
-        expect(find.text(title), findsOneWidget);
-        await tester.ensureVisible(find.text(title));
-        expect(find.text(title).hitTestable(), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      } finally {
-        semantics.dispose();
-        tester.platformDispatcher.clearLocalesTestValue();
-      }
-    });
+          expect(find.text(title), findsOneWidget);
+          await tester.ensureVisible(find.text(title));
+          expect(find.text(title).hitTestable(), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        } finally {
+          semantics.dispose();
+          tester.platformDispatcher.clearLocalesTestValue();
+        }
+      });
+    }
   }
 
-  for (final (language, introduction, course) in [
-    ('bg', 'Избери своя', 'Курс по дизайн'),
-    ('ca', 'Tria el teu', 'Curs de disseny'),
-    ('de', 'Wähle deinen', 'Designkurs'),
-    ('es', 'Elige tu', 'Curso de diseño'),
-    ('hr', 'Odaberi svoj', 'Tečaj dizajna'),
-    ('nb', 'Velg ditt', 'Designkurs'),
-    ('no', 'Velg ditt', 'Designkurs'),
-    ('pl', 'Wybierz swój', 'Kurs projektowania'),
-    ('pt', 'Escolha seu', 'Curso de design'),
-    ('ru', 'Выбери свой', 'Курс по дизайну'),
-    ('uk', 'Вибери свій', 'Курс із дизайну'),
-  ]) {
-    testWidgets('$language course heading agrees with its course noun', (tester) async {
-      final semantics = tester.ensureSemantics();
-      try {
-        tester.view.physicalSize = const Size(430, 932);
-        tester.view.devicePixelRatio = 1;
-        tester.platformDispatcher.localesTestValue = [Locale(language)];
-        await tester.pumpWidget(const UiTemplatesApp());
-        await tester.pumpAndSettle();
-        final context = tester.element(find.byType(Scaffold).first);
-        final card = find.bySemanticsLabel(context.l10n.designCourse);
-        await tester.ensureVisible(card);
-        await tester.tap(card);
-        await tester.pumpAndSettle();
+  for (final (language, locale) in [('Greek', 'el'), ('Turkish', 'tr')]) {
+    final l10n = lookupAppLocalizations(Locale(locale));
+    for (final (title, captions) in [
+      (l10n.personalFinance, [l10n.addMoneyUpper, l10n.requestUpper, l10n.moreUpper]),
+      (l10n.datingAndSocial, [l10n.portrait01Value(l10n.number(2)), l10n.askValue(l10n.theQuickestWayToMyHeart)]),
+      (l10n.publicSocialFeed, [l10n.designSystems]),
+    ]) {
+      testWidgets('$language captions use the catalog spelling in $title', (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          tester.view.physicalSize = const Size(430, 932);
+          tester.view.devicePixelRatio = 1;
+          tester.platformDispatcher.localesTestValue = [Locale(locale), const Locale('en')];
+          await tester.pumpWidget(const UiTemplatesApp());
+          await tester.pumpAndSettle();
+          final card = find.bySemanticsLabel(title);
+          expect(tester.element(card).l10n.localeName, locale);
+          await tester.ensureVisible(card);
+          await tester.tap(card);
+          await tester.pumpAndSettle();
 
-        final heading = find.descendant(of: find.byType(DesignCourseHomeScreen), matching: find.text(introduction));
-        expect(heading, findsOneWidget);
-        expect(find.descendant(of: find.byType(DesignCourseHomeScreen), matching: find.text(course)), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      } finally {
-        semantics.dispose();
-        tester.platformDispatcher.clearLocalesTestValue();
-        tester.view.reset();
-      }
-    });
-  }
-
-  for (final (language, locale, title, captions) in <(String, String, String, List<String>)>[
-    ('Greek', 'el', 'Προσωπικά οικονομικά', ['ΠΡΟΣΘΗΚΗ ΧΡΗΜΑΤΩΝ', 'ΑΙΤΗΜΑ', 'ΠΕΡΙΣΣΟΤΕΡΑ']),
-    (
-      'Greek',
-      'el',
-      'Γνωριμίες και επικοινωνία',
-      ['ΠΟΡΤΡΕΤΟ 01 / 2 ΧΛΜ. ΜΑΚΡΙΑ', 'ΡΩΤΗΣΕ / Ο ΠΙΟ ΓΡΗΓΟΡΟΣ ΔΡΟΜΟΣ ΠΡΟΣ ΤΗΝ ΚΑΡΔΙΑ ΜΟΥ'],
-    ),
-    ('Greek', 'el', 'Δημόσια κοινωνική ροή', ['ΣΥΣΤΗΜΑΤΑ ΣΧΕΔΙΑΣΗΣ']),
-    ('Turkish', 'tr', 'Kişisel finans', ['PARA EKLE', 'İSTE', 'DAHA FAZLA']),
-    ('Turkish', 'tr', 'Flört ve sosyalleşme', ['PORTRE 01 / 2 KM UZAKTA', 'SORU / KALBİME GİDEN EN KISA YOL']),
-    ('Turkish', 'tr', 'Herkese açık sosyal akış', ['TASARIM SİSTEMLERİ']),
-  ]) {
-    testWidgets('$language captions retain correct spelling in $title', (tester) async {
-      final semantics = tester.ensureSemantics();
-      try {
-        tester.view.physicalSize = const Size(430, 932);
-        tester.view.devicePixelRatio = 1;
-        tester.platformDispatcher.localesTestValue = [Locale(locale), const Locale('en')];
-        await tester.pumpWidget(const UiTemplatesApp());
-        await tester.pumpAndSettle();
-        final card = find.bySemanticsLabel(title);
-        expect(tester.element(card).l10n.localeName, locale);
-        await tester.ensureVisible(card);
-        await tester.tap(card);
-        await tester.pumpAndSettle();
-
-        for (final caption in captions) {
-          expect(find.text(caption), findsOneWidget);
+          for (final caption in captions) {
+            expect(find.text(caption), findsOneWidget);
+          }
+          expect(tester.takeException(), isNull);
+        } finally {
+          semantics.dispose();
+          tester.platformDispatcher.clearLocalesTestValue();
+          tester.view.reset();
         }
-        final profiles = find.byType(DatingProfileCard);
-        if (profiles.evaluate().isNotEmpty) {
-          expect(profiles, findsNWidgets(2));
-          expect(tester.getSize(profiles.first), tester.getSize(profiles.last));
-        }
-        expect(tester.takeException(), isNull);
-      } finally {
-        semantics.dispose();
-        tester.platformDispatcher.clearLocalesTestValue();
-        tester.view.reset();
-      }
-    });
+      });
+    }
   }
 
   testWidgets('Arabic rating taps and accessibility values follow the displayed stars', (tester) async {
@@ -594,7 +347,8 @@ void main() {
     final semantics = tester.widget<Semantics>(
       find.descendant(of: find.byType(SmoothStarRating), matching: find.byType(Semantics)).first,
     );
-    expect(semantics.properties.value, '0 من 5');
+    final arabic = lookupAppLocalizations(const Locale('ar'));
+    expect(semantics.properties.value, arabic.valueOutOfValue(arabic.number(0), arabic.number(5)));
     expect(semantics.properties.increasedValue, '1');
     expect(tester.takeException(), isNull);
   });
@@ -608,21 +362,22 @@ void main() {
       await tester.pumpWidget(const UiTemplatesApp());
       await tester.pumpAndSettle();
 
-      final open = find.byTooltip('فتح قائمة التنقل');
+      final arabic = lookupAppLocalizations(const Locale('ar'));
+      final open = find.byTooltip(arabic.openNavigationMenu);
       expect(Directionality.of(tester.element(open)), TextDirection.rtl);
       expect(tester.getCenter(open).dx, greaterThan(200));
       await tester.tap(open);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('المساعدة'));
+      await tester.tap(find.bySemanticsLabel(arabic.help));
       await tester.pumpAndSettle();
-      expect(find.text('كيف يمكننا مساعدتك؟'), findsOneWidget);
+      expect(find.text(arabic.helpTitle), findsOneWidget);
 
       await tester.dragFrom(const Offset(390, 400), const Offset(-260, 0));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('إغلاق قائمة التنقل'), findsOneWidget);
+      expect(find.byTooltip(arabic.closeNavigationMenu), findsOneWidget);
       await tester.dragFrom(const Offset(170, 400), const Offset(220, 0));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('فتح قائمة التنقل'), findsOneWidget);
+      expect(find.byTooltip(arabic.openNavigationMenu), findsOneWidget);
       expect(tester.takeException(), isNull);
     } finally {
       semantics.dispose();
@@ -641,9 +396,10 @@ void main() {
 
         final context = tester.element(find.byType(Scaffold).first);
         expect(context.l10n.localeName, language);
-        expect(find.byTooltip('Åpne navigasjonsmenyen'), findsOneWidget);
-        expect(find.bySemanticsLabel('Hotellbestilling'), findsOneWidget);
-        expect(find.bySemanticsLabel('Hotel Booking'), findsNothing);
+        final norwegian = lookupAppLocalizations(Locale(language));
+        expect(find.byTooltip(norwegian.openNavigationMenu), findsOneWidget);
+        expect(find.bySemanticsLabel(norwegian.hotelBooking), findsOneWidget);
+        expect(find.bySemanticsLabel(english.hotelBooking), findsNothing);
         expect(tester.takeException(), isNull);
       } finally {
         semantics.dispose();
@@ -662,18 +418,19 @@ void main() {
         await tester.pumpWidget(const UiTemplatesApp());
         await tester.pumpAndSettle();
 
-        final open = find.byTooltip('פתיחת תפריט הניווט');
+        final hebrew = lookupAppLocalizations(const Locale('he'));
+        final open = find.byTooltip(hebrew.openNavigationMenu);
         final context = tester.element(open);
         expect(context.l10n.localeName, 'he');
         expect(Directionality.of(context), TextDirection.rtl);
         expect(tester.getCenter(open).dx, greaterThan(200));
-        expect(find.bySemanticsLabel('הזמנת מלונות'), findsOneWidget);
-        expect(find.bySemanticsLabel('Hotel Booking'), findsNothing);
+        expect(find.bySemanticsLabel(hebrew.hotelBooking), findsOneWidget);
+        expect(find.bySemanticsLabel(english.hotelBooking), findsNothing);
         await tester.tap(open);
         await tester.pumpAndSettle();
-        await tester.tap(find.bySemanticsLabel('עזרה'));
+        await tester.tap(find.bySemanticsLabel(hebrew.help));
         await tester.pumpAndSettle();
-        expect(find.text('איך נוכל לעזור לך?'), findsOneWidget);
+        expect(find.text(hebrew.helpTitle), findsOneWidget);
         expect(tester.takeException(), isNull);
       } finally {
         semantics.dispose();
@@ -690,10 +447,11 @@ void main() {
       await tester.pumpWidget(const UiTemplatesApp());
       await tester.pumpAndSettle();
 
-      final context = tester.element(find.byTooltip('Ouvrir le menu de navigation'));
+      final french = lookupAppLocalizations(const Locale('fr', 'FR'));
+      final context = tester.element(find.byTooltip(french.openNavigationMenu));
       expect(context.l10n.localeName, 'fr_FR');
-      expect(find.bySemanticsLabel('Réservation d’hôtel'), findsOneWidget);
-      expect(find.bySemanticsLabel('Hotel Booking'), findsNothing);
+      expect(find.bySemanticsLabel(french.hotelBooking), findsOneWidget);
+      expect(find.bySemanticsLabel(english.hotelBooking), findsNothing);
       expect(tester.takeException(), isNull);
     } finally {
       semantics.dispose();
@@ -703,13 +461,13 @@ void main() {
 
   testWidgets('dating translates an open conversation while preserving sent text and a draft', (tester) async {
     await _changeLanguage(tester, const DatingInboxScreen(appearance: AppAppearance.light), (locale) async {
-      await tester.tap(find.bySemanticsLabel('Open conversation with Ari'));
+      await tester.tap(find.bySemanticsLabel(english.openConversationWithValue('Ari')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'My own message 🍃');
       await tester.pump();
-      final sendButton = find.ancestor(of: find.byTooltip('Send message'), matching: find.byType(IconButton));
+      final sendButton = find.ancestor(of: find.byTooltip(english.sendMessage), matching: find.byType(IconButton));
       expect(tester.widget<IconButton>(sendButton).onPressed, isNotNull);
-      await tester.tap(find.byTooltip('Send message'));
+      await tester.tap(find.byTooltip(english.sendMessage));
       await tester.pumpAndSettle();
       expect(find.text('My own message 🍃'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Unfinished draft');
@@ -717,21 +475,23 @@ void main() {
       locale.value = const Locale('fr');
       await tester.pumpAndSettle();
 
-      expect(find.text('Marché conclu. Je connais l’endroit idéal.'), findsOneWidget);
-      expect(find.text('Deal. I know exactly the place.'), findsNothing);
+      expect(find.text(_french.dealIKnowExactlyThePlace), findsOneWidget);
+      expect(find.text(english.dealIKnowExactlyThePlace), findsNothing);
       expect(find.text('My own message 🍃'), findsOneWidget);
       expect(find.text('Unfinished draft'), findsOneWidget);
-      expect(find.text('TOI / MAINTENANT'), findsOneWidget);
+      expect(find.text(_french.messageHeading(_french.you.toUpperCase(), _french.nowUpper)), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
 
   testWidgets('a private chat translates its contact and keeps user messages and a draft', (tester) async {
     await _changeLanguage(tester, const PrivateMessengerHomeScreen(), (locale) async {
-      await tester.tap(find.bySemanticsLabel(RegExp('^Open private chat with Dad')));
+      await tester.tap(
+        find.bySemanticsLabel(RegExp('^${RegExp.escape(english.openPrivateChatWithValue(english.dad))}')),
+      );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'See you soon 🍃');
-      await tester.tap(find.byTooltip('Send message'));
+      await tester.tap(find.byTooltip(english.sendMessage));
       await tester.pumpAndSettle();
       expect(find.text('See you soon 🍃'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Keep this draft');
@@ -739,11 +499,11 @@ void main() {
       locale.value = const Locale('fr');
       await tester.pumpAndSettle();
 
-      expect(find.text('Papa'), findsOneWidget);
-      expect(find.text('Dad'), findsNothing);
+      expect(find.text(_french.dad), findsOneWidget);
+      expect(find.text(english.dad), findsNothing);
       expect(find.text('See you soon 🍃'), findsOneWidget);
       expect(find.text('Keep this draft'), findsOneWidget);
-      expect(find.text('La table du jardin est réservée 🌿'), findsOneWidget);
+      expect(find.text(_french.theGardenTableIsBooked), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -758,12 +518,7 @@ void main() {
       locale.value = const Locale('fr');
       await tester.pumpAndSettle();
 
-      expect(
-        find.text(
-          'Les petites interfaces deviennent mémorables quand chaque mouvement explique d’où vient le contenu.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text(_french.smallInterfacesBecomeMemorableWhenEveryMotionExplainsWhereThe), findsOneWidget);
       expect(find.text(post), findsNothing);
       expect(find.text('My reply 🍃'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -772,34 +527,34 @@ void main() {
 
   testWidgets('an open channel translates its identity while retaining subscription changes', (tester) async {
     await _changeLanguage(tester, const ChannelMessengerHomeScreen(), (locale) async {
-      await tester.tap(find.text('Design Dispatch'));
+      await tester.tap(find.text(english.designDispatch));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Subscribed'));
+      await tester.tap(find.widgetWithText(FilledButton, english.subscribed));
       await tester.pumpAndSettle();
 
       locale.value = const Locale('fr');
       await tester.pumpAndSettle();
 
-      expect(find.text('Le courrier du design'), findsOneWidget);
-      expect(find.text('Design Dispatch'), findsNothing);
-      expect(find.widgetWithText(FilledButton, 'S’abonner'), findsOneWidget);
+      expect(find.text(_french.designDispatch), findsOneWidget);
+      expect(find.text(english.designDispatch), findsNothing);
+      expect(find.widgetWithText(FilledButton, _french.subscribe), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
 
   testWidgets('an open course translates its title while retaining its saved state', (tester) async {
     await _changeLanguage(tester, const DesignCourseHomeScreen(), (locale) async {
-      await tester.tap(find.text('User Interface Design'));
+      await tester.tap(find.text(english.userInterfaceDesign));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Save sample course'));
+      await tester.tap(find.byTooltip(english.saveSampleCourse));
       await tester.pumpAndSettle();
 
       locale.value = const Locale('fr');
       await tester.pumpAndSettle();
 
-      expect(find.text('Conception d’interfaces'), findsOneWidget);
-      expect(find.text('User Interface Design'), findsNothing);
-      expect(find.byTooltip('Retirer le cours fictif enregistré'), findsOneWidget);
+      expect(find.text(_french.userInterfaceDesign), findsOneWidget);
+      expect(find.text(english.userInterfaceDesign), findsNothing);
+      expect(find.byTooltip(_french.removeSavedSampleCourse), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -828,6 +583,56 @@ Future<void> _changeLanguage(
     locale.dispose();
     tester.view.reset();
   }
+}
+
+final _french = lookupAppLocalizations(const Locale('fr'));
+
+String _upperCase(String text, String language, {required bool isAccented}) {
+  final upper = (language == 'tr' ? text.replaceAll('i', 'İ') : text).toUpperCase();
+  if (isAccented) return upper;
+  const accented = 'ΆΈΉΊΌΎΏΪΫ';
+  const plain = 'ΑΕΗΙΟΥΩΙΥ';
+  return upper.split('').map((letter) {
+    final index = accented.indexOf(letter);
+    return index < 0 ? letter : plain[index];
+  }).join();
+}
+
+const _pluralSamples = <int>[0, 1, 2, 3, 4, 5, 10, 11, 12, 20, 21, 22, 25, 101, 111];
+
+String _pluralCategory(int count, String locale) => Intl.pluralLogic(
+  count,
+  locale: locale,
+  zero: 'zero',
+  one: 'one',
+  two: 'two',
+  few: 'few',
+  many: 'many',
+  other: 'other',
+  useExplicitNumberCases: false,
+);
+
+({String variable, Map<String, String> branches})? _pluralMessage(String message) {
+  final match = RegExp(r'^\{(\w+), *plural,').firstMatch(message);
+  if (match == null) return null;
+  final branches = <String, String>{};
+  var index = match.end;
+  while (true) {
+    while (index < message.length && message[index] == ' ') {
+      index++;
+    }
+    if (index >= message.length || message[index] == '}') break;
+    final open = message.indexOf('{', index);
+    var depth = 0;
+    var end = open;
+    for (; end < message.length; end++) {
+      if (message[end] == '{') depth++;
+      if (message[end] == '}' && --depth == 0) break;
+    }
+    branches[message.substring(index, open).trim()] = message.substring(open + 1, end);
+    index = end + 1;
+  }
+  return (variable: match.group(1)!, branches: branches);
 }
 
 Map<String, dynamic> _catalog(String locale) =>

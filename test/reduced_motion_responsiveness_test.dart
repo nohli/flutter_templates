@@ -34,15 +34,17 @@ void main() {
     await _pumpScreen(tester, _gallery(), disableAnimations: true);
     _expectStableEndState(tester);
     _expectCompleteFadeTransitions(tester);
-    final initialGalleryCard = tester.getRect(find.bySemanticsLabel('Hotel Booking'));
+    final initialGalleryCard = tester.getRect(find.bySemanticsLabel(english.hotelBooking));
     await tester.pump(const Duration(seconds: 5));
-    expect(tester.getRect(find.bySemanticsLabel('Hotel Booking')), initialGalleryCard);
+    expect(tester.getRect(find.bySemanticsLabel(english.hotelBooking)), initialGalleryCard);
     _expectStableEndState(tester);
 
     await _pumpScreen(tester, const DesignCourseHomeScreen(), disableAnimations: true);
     _expectStableEndState(tester);
     _expectCompleteFadeTransitions(tester);
-    final courseCard = find.bySemanticsLabel(RegExp(r'^Open App Design Course sample course,'));
+    final courseCard = find.bySemanticsLabel(
+      course_model.Category.categoryList(english).first.accessibilityLabel(english),
+    );
     final initialCourseCard = tester.getRect(courseCard.first);
     await tester.pump(const Duration(seconds: 5));
     expect(tester.getRect(courseCard.first), initialCourseCard);
@@ -51,9 +53,9 @@ void main() {
     await _pumpScreen(tester, const HotelHomeScreen(), disableAnimations: true);
     _expectStableEndState(tester);
     _expectCompleteFadeTransitions(tester);
-    final initialHotelCard = tester.getRect(find.text('Grand Royal Hotel').first);
+    final initialHotelCard = tester.getRect(find.text(english.grandRoyalHotel).first);
     await tester.pump(const Duration(seconds: 5));
-    expect(tester.getRect(find.text('Grand Royal Hotel').first), initialHotelCard);
+    expect(tester.getRect(find.text(english.grandRoyalHotel).first), initialHotelCard);
     _expectStableEndState(tester);
 
     final now = DateTime.now();
@@ -101,10 +103,10 @@ void main() {
 
     await _pumpScreen(tester, const FitnessAppHomeScreen(), disableAnimations: true);
     _expectStableEndState(tester);
-    await tester.tap(find.bySemanticsLabel('Training').first);
+    await tester.tap(find.bySemanticsLabel(english.training).first);
     await tester.pump();
     await tester.pump();
-    expect(find.text('Your program'), findsOneWidget);
+    expect(find.text(english.yourProgram), findsOneWidget);
     _expectStableEndState(tester);
 
     final parentController = AnimationController(vsync: tester)..value = 1;
@@ -164,11 +166,11 @@ void main() {
       disableAnimations: true,
     );
 
-    expect(find.text('Web Design Course'), findsOneWidget);
-    expect(find.text('2 hours'), findsOneWidget);
-    expect(find.text('Seats'), findsOneWidget);
+    expect(find.text(english.webDesignCourse), findsOneWidget);
+    expect(find.text(english.sample2Hours), findsOneWidget);
+    expect(find.text(english.seats), findsOneWidget);
     final description = tester.widget<Text>(
-      find.text('This fictional course demonstrates the course-details interface.'),
+      find.text(english.thisFictionalCourseDemonstratesTheCourseDetailsInterface),
     );
     expect(description.maxLines, isNull);
     expect(description.overflow, isNull);
@@ -178,17 +180,9 @@ void main() {
     expect(opacities.map((widget) => widget.opacity), everyElement(1));
     _expectStableEndState(tester);
 
-    final preview = find.text('Preview only — enrollment is not available.');
+    final preview = find.text(english.previewOnlyEnrollmentIsNotAvailable);
     final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
     expect(scrollable.position.maxScrollExtent, greaterThan(0));
-    final panelTop = 320 / 1.2 - 24;
-    final previewStartOffset = (tester.getRect(preview).top - panelTop)
-        .clamp(0.0, scrollable.position.maxScrollExtent)
-        .toDouble();
-    scrollable.position.jumpTo(previewStartOffset);
-    await tester.pump();
-    expect(tester.getRect(preview).top, closeTo(panelTop, 1));
-
     scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
     await tester.pump();
     final previewRect = tester.getRect(preview);

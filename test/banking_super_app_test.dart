@@ -6,6 +6,7 @@ import 'package:templates/app/app_appearance.dart';
 import 'package:templates/features/templates/banking_super_app/banking_app_theme.dart';
 import 'package:templates/features/templates/banking_super_app/banking_home_screen.dart';
 import 'package:templates/features/templates/banking_super_app/banking_transfer_screen.dart';
+import 'package:templates/l10n/localizations.dart';
 
 import 'localized_test_app.dart';
 
@@ -28,32 +29,33 @@ void main() {
     await tester.pumpWidget(const LocalizedTestApp(home: BankingHomeScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Banking'), findsOneWidget);
-    expect(find.text('€8,942.70'), findsOneWidget);
+    expect(find.text(english.banking), findsOneWidget);
+    expect(find.text(english.money(8942.70, 'EUR')), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('Hide balance'));
+    await tester.tap(find.byTooltip(english.hideBalance));
     await tester.pumpAndSettle();
-    expect(find.text('€••••••'), findsOneWidget);
+    expect(find.text(english.money(8942.70, 'EUR')), findsNothing);
+    expect(find.byTooltip(english.showBalance), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.text(english.send));
     await tester.pumpAndSettle();
     expect(find.byType(BankingTransferScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Lea'));
     await tester.enterText(find.byKey(const ValueKey<String>('banking-transfer-amount')), '25');
-    await tester.tap(find.text('Send to Lea'));
+    await tester.tap(find.text(english.sendToValue('Lea')));
     await tester.pumpAndSettle();
-    expect(find.text('Money sent to Lea'), findsOneWidget);
+    expect(find.text(english.moneySentToValue('Lea')), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.byIcon(Icons.credit_card_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('Cards'), findsOneWidget);
+    expect(find.text(english.cards), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Freeze card'));
+    await tester.tap(find.text(english.freezeCard));
     await tester.pumpAndSettle();
-    expect(find.text('Payments are paused'), findsOneWidget);
+    expect(find.text(english.paymentsArePaused), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -61,11 +63,11 @@ void main() {
     await tester.pumpWidget(const LocalizedTestApp(home: BankingHomeScreen(appearance: AppAppearance.dark)));
     await tester.pump();
 
-    expect(Theme.of(tester.element(find.text('TOTAL BALANCE'))).brightness, Brightness.dark);
+    expect(Theme.of(tester.element(find.text(english.totalBalanceUpper))).brightness, Brightness.dark);
 
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.text(english.send));
     await tester.pumpAndSettle();
-    expect(Theme.of(tester.element(find.text('Send money'))).brightness, Brightness.dark);
+    expect(Theme.of(tester.element(find.text(english.sendMoney))).brightness, Brightness.dark);
   });
 
   testWidgets('banking dashboard fits a 390-point phone', (WidgetTester tester) async {
@@ -77,7 +79,7 @@ void main() {
     await tester.pumpWidget(const LocalizedTestApp(home: BankingHomeScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('€8,942.70'), findsOneWidget);
+    expect(find.text(english.money(8942.70, 'EUR')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -93,7 +95,7 @@ void main() {
 
     await tester.tap(find.text('Lea'));
     await tester.enterText(find.byKey(const ValueKey<String>('banking-transfer-amount')), '25');
-    final sendButton = find.widgetWithText(FilledButton, 'Send to Lea');
+    final sendButton = find.widgetWithText(FilledButton, english.sendToValue('Lea'));
 
     expect(sendButton.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -107,19 +109,19 @@ void main() {
 
     await tester.pumpWidget(const LocalizedTestApp(home: BankingHomeScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.text(english.send));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lea'));
     await tester.enterText(find.byKey(const ValueKey<String>('banking-transfer-amount')), '25');
     tester.view.viewInsets = const FakeViewPadding(bottom: 350);
     await tester.pumpAndSettle();
 
-    final sendButton = find.widgetWithText(FilledButton, 'Send to Lea');
+    final sendButton = find.widgetWithText(FilledButton, english.sendToValue('Lea'));
     expect(sendButton.hitTestable(), findsOneWidget);
     expect(tester.getRect(sendButton).bottom, lessThanOrEqualTo(874 - 350));
     await tester.tap(sendButton);
     await tester.pumpAndSettle();
-    expect(find.text('Money sent to Lea'), findsOneWidget);
+    expect(find.text(english.moneySentToValue('Lea')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

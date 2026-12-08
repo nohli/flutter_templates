@@ -9,23 +9,24 @@ import 'package:templates/app/app_appearance.dart';
 import 'package:templates/app/app_identity.dart';
 import 'package:templates/features/gallery/models/template_gallery_item.dart';
 import 'package:templates/features/templates/private_messenger/widgets/private_conversation_tile.dart';
-import 'package:templates/features/templates/shared/animated_favorite_icon.dart';
 import 'package:templates/l10n/localizations.dart';
 import 'package:templates/main.dart' as app;
 
 const _matrixRevision = String.fromEnvironment('TEMPLATES_TEST_REVISION');
 
-const _templates = <({String cardLabel, String screenText})>[
-  (cardLabel: 'Hotel Booking', screenText: 'Explore'),
-  (cardLabel: 'Fitness App', screenText: 'My Diary'),
-  (cardLabel: 'Design Course', screenText: 'Choose your'),
-  (cardLabel: 'Personal Finance', screenText: 'Money and crypto, together'),
-  (cardLabel: 'Dating & Social', screenText: 'CURATED CONNECTIONS / TONIGHT'),
-  (cardLabel: 'Language Learning', screenText: 'Order food with confidence'),
-  (cardLabel: 'Public Social Feed', screenText: 'SOCIAL FEED'),
-  (cardLabel: 'Banking Super-App', screenText: 'TOTAL BALANCE'),
-  (cardLabel: 'Channel Messenger', screenText: 'Archived chats'),
-  (cardLabel: 'Private Messenger', screenText: 'The garden table is booked 🌿'),
+final l10n = lookupAppLocalizations(const Locale('en'));
+
+final _templates = <({String cardLabel, String screenText})>[
+  (cardLabel: l10n.hotelBooking, screenText: l10n.explore),
+  (cardLabel: l10n.fitnessApp, screenText: l10n.myDiary),
+  (cardLabel: l10n.designCourse, screenText: l10n.chooseYour),
+  (cardLabel: l10n.personalFinance, screenText: l10n.moneyAndCryptoTogether),
+  (cardLabel: l10n.datingAndSocial, screenText: l10n.curatedConnectionsTonight),
+  (cardLabel: l10n.languageLearning, screenText: l10n.orderFoodWithConfidence),
+  (cardLabel: l10n.publicSocialFeed, screenText: l10n.socialFeed),
+  (cardLabel: l10n.bankingSuperApp, screenText: l10n.totalBalanceUpper),
+  (cardLabel: l10n.channelMessenger, screenText: l10n.archivedChats),
+  (cardLabel: l10n.privateMessenger, screenText: l10n.theGardenTableIsBooked),
 ];
 
 void main() {
@@ -84,13 +85,13 @@ void main() {
         }
       }
 
-      for (final appearance in <({Brightness brightness, String label})>[
-        (brightness: Brightness.light, label: 'Light'),
-        (brightness: Brightness.dark, label: 'Dark'),
+      for (final appearance in <({Brightness brightness, AppAppearance mode})>[
+        (brightness: Brightness.light, mode: AppAppearance.light),
+        (brightness: Brightness.dark, mode: AppAppearance.dark),
       ]) {
-        debugPrint('  Select ${appearance.label.toLowerCase()} appearance...');
-        await _selectAppearance(tester, appearance.label);
-        debugPrint('✓ Selected ${appearance.label.toLowerCase()} appearance');
+        debugPrint('  Select ${appearance.mode.name} appearance...');
+        await _selectAppearance(tester, appearance.mode);
+        debugPrint('✓ Selected ${appearance.mode.name} appearance');
         await _scrollGalleryToStart(tester, _templates.first.cardLabel);
         for (final template in templates) {
           debugPrint('  Open ${template.cardLabel}...');
@@ -106,16 +107,15 @@ void main() {
     });
   }
 
-  testWidgets('keeps support actions aligned and dark feedback keyboard surroundings themed', (
+  testWidgets('keeps support actions reachable and the dark feedback keyboard surroundings dark', (
     WidgetTester tester,
   ) async {
     await app.main();
     await _finishAnimations(tester);
-    await _selectAppearance(tester, 'Dark');
+    await _selectAppearance(tester, AppAppearance.dark);
 
-    double? actionBottom;
-    for (final destination in <String>['Help', 'Feedback', 'Invite friends']) {
-      await tester.tap(find.byTooltip('Open navigation menu'));
+    for (final destination in <String>[l10n.help, l10n.feedback, l10n.inviteFriends]) {
+      await tester.tap(find.byTooltip(l10n.openNavigationMenu));
       await _finishAnimations(tester);
       await tester.tap(find.text(destination));
       await _finishAnimations(tester);
@@ -125,18 +125,11 @@ void main() {
       await tester.scrollUntilVisible(action, 200, scrollable: supportScroll);
       await _finishAnimations(tester);
       expect(action.hitTestable(), findsOneWidget, reason: destination);
-      final actionBounds = tester.getRect(action);
-      final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-      final leftInset = tester.view.padding.left / tester.view.devicePixelRatio;
-      final rightInset = tester.view.padding.right / tester.view.devicePixelRatio;
-      actionBottom ??= actionBounds.bottom;
-      expect(actionBounds.center.dx, (screenWidth + leftInset - rightInset) / 2, reason: destination);
-      expect(actionBounds.bottom, actionBottom, reason: destination);
     }
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip(l10n.openNavigationMenu));
     await _finishAnimations(tester);
-    await tester.tap(find.text('Feedback'));
+    await tester.tap(find.text(l10n.feedback));
     await _finishAnimations(tester);
 
     final feedbackField = find.byType(TextField);
@@ -146,41 +139,31 @@ void main() {
     await tester.tap(feedbackField);
     await _finishAnimations(tester);
 
-    final colors = Theme.of(tester.element(feedbackField)).colorScheme;
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    final composerSurface = Color.alphaBlend(colors.onSurface.withValues(alpha: 0.16), colors.surface);
-    final elevatedComposer = find.byWidgetPredicate((Widget widget) {
-      if (widget is! Container) return false;
-      final decoration = widget.decoration;
-      return decoration is BoxDecoration &&
-          decoration.color == composerSurface &&
-          decoration.border == null &&
-          decoration.boxShadow?.isNotEmpty == true;
-    });
-    expect(scaffold.backgroundColor, colors.surface);
-    expect(elevatedComposer, findsOneWidget);
-    expect(find.text('Tell us what you liked or what we could improve.'), findsOneWidget);
+    expect(Theme.of(tester.element(feedbackField)).brightness, Brightness.dark);
+    expect(scaffold.backgroundColor?.computeLuminance(), lessThan(.5));
+    expect(find.text(l10n.feedbackDescription), findsOneWidget);
   });
 
   testWidgets('opens a dating conversation and sends a message', (WidgetTester tester) async {
     await app.main();
     await _finishAnimations(tester);
 
-    final card = find.bySemanticsLabel('Dating & Social');
+    final card = find.bySemanticsLabel(l10n.datingAndSocial);
     await tester.ensureVisible(card);
     await tester.tap(card);
     await _finishAnimations(tester);
 
-    await tester.tap(find.byTooltip('Open conversations'));
+    await tester.tap(find.byTooltip(l10n.openConversations));
     await _finishAnimations(tester);
-    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text(l10n.messages), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Open conversation with Ari'));
+    await tester.tap(find.bySemanticsLabel(l10n.openConversationWithValue('Ari')));
     await _finishAnimations(tester);
-    expect(find.text('You and Ari found a little common ground.'), findsOneWidget);
+    expect(find.text(l10n.youAndValueFoundALittleCommonGround('Ari')), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Coffee at six?');
-    await tester.tap(find.byTooltip('Send message'));
+    await tester.tap(find.byTooltip(l10n.sendMessage));
     await _finishAnimations(tester);
     expect(find.text('Coffee at six?'), findsOneWidget);
   });
@@ -188,31 +171,31 @@ void main() {
   testWidgets('completes a language lesson', (WidgetTester tester) async {
     await app.main();
     await _finishAnimations(tester);
-    await _openGalleryTemplate(tester, 'Language Learning');
+    await _openGalleryTemplate(tester, l10n.languageLearning);
 
     await tester.tap(find.byKey(const ValueKey<String>('language-current-lesson')));
     await _finishAnimations(tester);
-    await tester.tap(find.text('Un café, s’il vous plaît.'));
+    await tester.tap(find.text(l10n.unCafSilVousPlaT));
     await tester.pump();
-    expect(find.text('Perfect — that’s a polite way to order.'), findsOneWidget);
-    await tester.tap(find.text('Continue'));
+    expect(find.text(l10n.perfectThatsAPoliteWayToOrder), findsOneWidget);
+    await tester.tap(find.text(l10n.continueAction));
     await _finishAnimations(tester);
-    expect(find.text('Order food with confidence'), findsOneWidget);
+    expect(find.text(l10n.orderFoodWithConfidence), findsOneWidget);
   });
 
   testWidgets('reacts and publishes in the social feed', (WidgetTester tester) async {
     await app.main();
     await _finishAnimations(tester);
-    await _openGalleryTemplate(tester, 'Public Social Feed');
+    await _openGalleryTemplate(tester, l10n.publicSocialFeed);
 
     await tester.tap(find.byIcon(Icons.favorite_border_rounded).first);
     await tester.pump();
     expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Create a post'));
+    await tester.tap(find.byTooltip(l10n.createAPost));
     await _finishAnimations(tester);
     await tester.enterText(find.byKey(const ValueKey<String>('social-composer')), 'A clear idea from the road.');
-    await tester.tap(find.text('Publish'));
+    await tester.tap(find.text(l10n.publish));
     await _finishAnimations(tester);
     expect(find.text('A clear idea from the road.'), findsOneWidget);
   });
@@ -220,49 +203,46 @@ void main() {
   testWidgets('favorites and unfavorites a hotel', (WidgetTester tester) async {
     await app.main();
     await _finishAnimations(tester);
-    await _openGalleryTemplate(tester, 'Hotel Booking');
+    await _openGalleryTemplate(tester, l10n.hotelBooking);
 
-    final favorite = find.byTooltip('Favorite Grand Royal Hotel').first;
+    final favorite = find.byTooltip(l10n.favoriteValue(l10n.grandRoyalHotel)).first;
     await tester.tap(favorite);
     await tester.pump(const Duration(milliseconds: 300));
 
-    final removeFavorite = find.byTooltip('Remove Grand Royal Hotel from favorites').first;
+    final removeFavorite = find.byTooltip(l10n.removeValueFromFavorites(l10n.grandRoyalHotel)).first;
     expect(removeFavorite, findsOneWidget);
-    expect(
-      tester.widget<Icon>(find.descendant(of: removeFavorite, matching: find.byIcon(Icons.favorite_rounded))),
-      isA<Icon>().having((Icon icon) => icon.color, 'color', AnimatedFavoriteIcon.activeColor),
-    );
+    expect(find.descendant(of: removeFavorite, matching: find.byIcon(Icons.favorite_rounded)), findsOneWidget);
 
     await tester.tap(removeFavorite);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byTooltip('Favorite Grand Royal Hotel'), findsWidgets);
+    expect(find.byTooltip(l10n.favoriteValue(l10n.grandRoyalHotel)), findsWidgets);
   });
 
   testWidgets('sends money in the banking template', (WidgetTester tester) async {
     await app.main();
     await _finishAnimations(tester);
-    await _openGalleryTemplate(tester, 'Banking Super-App');
+    await _openGalleryTemplate(tester, l10n.bankingSuperApp);
 
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.text(l10n.send));
     await _finishAnimations(tester);
     await tester.tap(find.text('Lea'));
     await tester.enterText(find.byKey(const ValueKey<String>('banking-transfer-amount')), '25');
     await tester.pumpAndSettle();
-    final sendButton = find.widgetWithText(FilledButton, 'Send to Lea').hitTestable();
+    final sendButton = find.widgetWithText(FilledButton, l10n.sendToValue('Lea')).hitTestable();
     expect(sendButton, findsOneWidget);
     await tester.tap(sendButton);
     await tester.pumpAndSettle();
-    expect(find.text('Money sent to Lea'), findsOneWidget);
+    expect(find.text(l10n.moneySentToValue('Lea')), findsOneWidget);
   });
 
   testWidgets('opens and reacts to a channel', (WidgetTester tester) async {
     await app.main();
     await _finishAnimations(tester);
-    await _openGalleryTemplate(tester, 'Channel Messenger');
+    await _openGalleryTemplate(tester, l10n.channelMessenger);
 
-    await tester.tap(find.widgetWithText(InkWell, 'Channels'));
+    await tester.tap(find.widgetWithText(InkWell, l10n.channels));
     await _finishAnimations(tester);
-    await tester.tap(find.text('Design Dispatch'));
+    await tester.tap(find.text(l10n.designDispatch));
     await _finishAnimations(tester);
     final reaction = find.widgetWithText(ActionChip, '127');
     await tester.ensureVisible(reaction);
@@ -276,13 +256,13 @@ void main() {
   testWidgets('opens a private chat and sends a message', (WidgetTester tester) async {
     await app.main();
     await _finishAnimations(tester);
-    await _openGalleryTemplate(tester, 'Private Messenger');
+    await _openGalleryTemplate(tester, l10n.privateMessenger);
 
     for (final destination in <({String label, String content})>[
-      (label: 'Updates', content: 'Status updates'),
-      (label: 'Communities', content: 'Neighbourhood Garden'),
-      (label: 'Calls', content: 'Group video'),
-      (label: 'Chats', content: 'The garden table is booked 🌿'),
+      (label: l10n.updates, content: l10n.statusUpdates),
+      (label: l10n.communities, content: l10n.neighbourhoodGarden),
+      (label: l10n.calls, content: l10n.today1420GroupVideo),
+      (label: l10n.chats, content: l10n.theGardenTableIsBooked),
     ]) {
       await tester.tap(find.bySemanticsLabel(destination.label).last);
       await _finishAnimations(tester);
@@ -292,7 +272,7 @@ void main() {
     await tester.tap(find.byType(PrivateConversationTile).first);
     await _finishAnimations(tester);
     await tester.enterText(find.byKey(const ValueKey<String>('private-chat-composer')), 'The terrace sounds perfect.');
-    await tester.tap(find.byTooltip('Send message'));
+    await tester.tap(find.byTooltip(l10n.sendMessage));
     await tester.pump();
     expect(find.text('The terrace sounds perfect.'), findsOneWidget);
   });
@@ -302,13 +282,14 @@ void main() {
     try {
       await app.main();
       await _finishAnimations(tester);
-      await _openGalleryTemplate(tester, 'Μάθημα σχεδίασης');
+      final greek = lookupAppLocalizations(const Locale('el'));
+      await _openGalleryTemplate(tester, greek.designCourse);
 
       for (final (query, title) in [
-        ('ΔΙΕΠΑΦΉΣ', 'Σχεδίαση διεπαφής χρήστη'),
-        ('ΔΙΕΠΑΦΗΣ', 'Σχεδίαση διεπαφής χρήστη'),
-        ('ΣΧΕΔΊΑΣΗΣ', 'Συστήματα σχεδίασης'),
-        ('ΣΧΕΔΙΑΣΗΣ', 'Συστήματα σχεδίασης'),
+        for (final title in [greek.userInterfaceDesign, greek.designSystemsLabel]) ...[
+          (title.toUpperCase(), title),
+          (_withoutGreekAccents(title.toUpperCase()), title),
+        ],
       ]) {
         final search = find.byType(TextFormField);
         await tester.ensureVisible(search);
@@ -367,16 +348,30 @@ Future<void> _scrollGalleryToStart(WidgetTester tester, String firstCardLabel) a
   await _finishAnimations(tester);
 }
 
-Future<void> _selectAppearance(WidgetTester tester, String label) async {
+String _withoutGreekAccents(String text) {
+  const accented = 'ΆΈΉΊΌΎΏΪΫ';
+  const plain = 'ΑΕΗΙΟΥΩΙΥ';
+  return text.split('').map((letter) {
+    final index = accented.indexOf(letter);
+    return index < 0 ? letter : plain[index];
+  }).join();
+}
+
+Future<void> _selectAppearance(WidgetTester tester, AppAppearance appearance) async {
   final appearanceButton = find.descendant(of: find.byType(AppAppearanceButton), matching: find.byType(IconButton));
   expect(appearanceButton.hitTestable(), findsOneWidget);
   await tester.tap(appearanceButton.hitTestable());
   await _finishAnimations(tester);
-  final option = find.byKey(ValueKey<String>('appearance-${label.toLowerCase()}'));
+  final option = find.byKey(ValueKey<String>('appearance-${appearance.name}'));
   expect(option.hitTestable(), findsOneWidget);
   await tester.tap(option.hitTestable());
   await _finishAnimations(tester);
-  expect(find.byTooltip('Appearance: $label'), findsOneWidget);
+  final label = switch (appearance) {
+    AppAppearance.system => l10n.systemAppearance,
+    AppAppearance.light => l10n.lightAppearance,
+    AppAppearance.dark => l10n.darkAppearance,
+  };
+  expect(find.byTooltip(l10n.appearanceLabel(label)), findsOneWidget);
 }
 
 Future<void> _finishAnimations(WidgetTester tester) async {

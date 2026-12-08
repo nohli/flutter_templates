@@ -9,7 +9,7 @@ import 'package:templates/l10n/localizations.dart';
 
 void main() {
   test('app delegates use the standalone Material and Cupertino libraries', () {
-    expect(AppLocalizations.localizationsDelegates, [
+    expect(appLocalizationsDelegates, [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,
       GlobalCupertinoLocalizations.delegate,

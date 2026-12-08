@@ -52,7 +52,7 @@ void main() {
                 key: ValueKey('${locale}_${appearance.name}_${destination.name}'),
                 debugShowCheckedModeBanner: false,
                 locale: locale,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                localizationsDelegates: appLocalizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
                 theme: AppTheme.build(brightness),
                 home: Align(

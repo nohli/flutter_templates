@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:templates/app/app_drawer.dart';
 import 'package:templates/app/app_identity.dart';
 import 'package:templates/features/gallery/models/template_gallery_item.dart';
+import 'package:templates/features/support/external_actions.dart' show inviteText;
 import 'package:templates/features/templates/fitness_app/my_diary/meals_list_view.dart';
 import 'package:templates/features/templates/fitness_app/my_diary/my_diary_screen.dart';
 import 'package:templates/features/templates/fitness_app/training/training_screen.dart';
@@ -16,6 +17,8 @@ import 'package:templates/features/templates/private_messenger/widgets/private_c
 import 'package:templates/l10n/localizations.dart';
 import 'package:templates/main.dart' as app;
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+
+import 'support/simulator_semantics.dart';
 
 class _TourMailHandler extends UrlLauncherPlatform {
   @override
@@ -33,6 +36,7 @@ class _TourMailHandler extends UrlLauncherPlatform {
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  awaitSimulatorSemantics(binding);
   final tabletRequest = File('${Directory.systemTemp.path}/quick-tour-tablet.json');
   final tabletSelection = Platform.isAndroid && tabletRequest.existsSync()
       ? (jsonDecode(tabletRequest.readAsStringSync()) as List?)?.cast<String>().toSet()
@@ -399,17 +403,24 @@ void main() {
     await tester.pumpAndSettle();
     final button = find.widgetWithText(FilledButton, l10n.share);
     await tester.ensureVisible(button);
-    final dir = Directory('${Directory.systemTemp.path}/quick-tour');
-    final pending = File('${dir.path}/pending-share.txt');
-    await pending.writeAsString('native-share-sheet', flush: true);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const channel = MethodChannel('dev.fluttercommunity.plus/share');
+    final requests = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      requests.add(call);
+      // Forwards the request so the real share sheet opens
+      final reply = await messenger.delegate.send(channel.name, channel.codec.encodeMethodCall(call));
+
+      return reply == null ? null : channel.codec.decodeEnvelope(reply);
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     await tester.tap(button.hitTestable());
-    final deadline = DateTime.now().add(const Duration(seconds: 45));
-    final receipt = File('${dir.path}/share-captured');
-    while (!await receipt.exists()) {
-      if (DateTime.now().isAfter(deadline)) fail('Native share sheet did not become visible');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+    final deadline = DateTime.now().add(const Duration(seconds: 12));
+    while (requests.isEmpty) {
+      if (DateTime.now().isAfter(deadline)) fail('Share did not reach the native share sheet');
+      await tester.pump(const Duration(milliseconds: 100));
     }
-    names.add('native-share-sheet');
-    await pending.delete();
+    expect(requests.single.method, 'share');
+    expect((requests.single.arguments as Map<Object?, Object?>)['text'], inviteText(l10n));
   });
 }

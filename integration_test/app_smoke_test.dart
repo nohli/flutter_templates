@@ -12,6 +12,8 @@ import 'package:templates/features/templates/private_messenger/widgets/private_c
 import 'package:templates/l10n/localizations.dart';
 import 'package:templates/main.dart' as app;
 
+import 'support/simulator_semantics.dart';
+
 const _matrixRevision = String.fromEnvironment('TEMPLATES_TEST_REVISION');
 
 final l10n = lookupAppLocalizations(const Locale('en'));
@@ -31,6 +33,7 @@ final _templates = <({String cardLabel, String screenText})>[
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  awaitSimulatorSemantics(binding);
   setUp(() => binding.platformDispatcher.localesTestValue = const [Locale('en')]);
   tearDown(binding.platformDispatcher.clearLocalesTestValue);
   tearDownAll(() {

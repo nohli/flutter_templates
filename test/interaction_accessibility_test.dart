@@ -12,7 +12,6 @@ import 'package:templates/features/templates/fitness_app/fitness_app_home_screen
 import 'package:templates/features/templates/fitness_app/ui_view/area_list_view.dart';
 import 'package:templates/features/templates/hotel_booking/custom_calendar.dart';
 import 'package:templates/features/templates/hotel_booking/hotel_home_screen.dart';
-import 'package:templates/features/templates/hotel_booking/model/hotel_list_data.dart';
 import 'package:templates/features/templates/hotel_booking/smooth_star_rating.dart';
 import 'package:templates/features/gallery/home_screen.dart';
 import 'package:templates/l10n/localizations.dart';
@@ -20,30 +19,6 @@ import 'package:templates/l10n/localizations.dart';
 import 'localized_test_app.dart';
 
 void main() {
-  test('course lesson labels pass each course count to the plural message', () {
-    const singleLesson = Category(
-      id: 'single-lesson',
-      title: 'Single Lesson',
-      imagePath: '',
-      lessonCount: 1,
-      money: 0,
-      rating: 0,
-    );
-
-    final firstCourse = Category.categoryList(english).first;
-    expect(singleLesson.lessonLabel(english), english.lessonCount(1));
-    expect(firstCourse.lessonLabel(english), english.lessonCount(firstCourse.lessonCount));
-  });
-
-  test('hotel samples use stable unique identities', () {
-    final hotels = HotelListData.samples(english);
-    final ids = hotels.map((HotelListData hotel) => hotel.id).toSet();
-
-    expect(ids, hasLength(hotels.length));
-    expect(ids, everyElement(isNotEmpty));
-    expect(hotels, everyElement(predicate<HotelListData>((HotelListData hotel) => hotel.id != hotel.imagePath)));
-  });
-
   testWidgets('design course category choices and search remain accessible and truthful', (WidgetTester tester) async {
     final semantics = tester.ensureSemantics();
     _evictAssets(<String>[

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:templates/app/app_appearance.dart';
@@ -12,7 +10,6 @@ import 'package:templates/features/support/feedback_screen.dart';
 import 'package:templates/features/support/help_screen.dart';
 import 'package:templates/features/support/invite_friend_screen.dart';
 import 'package:templates/features/templates/design_course/course_info_screen.dart';
-import 'package:templates/features/templates/design_course/design_course_app_theme.dart';
 import 'package:templates/features/templates/design_course/home_design_course.dart';
 import 'package:templates/features/templates/design_course/models/category.dart';
 import 'package:templates/features/templates/finance_app/finance_home_screen.dart';
@@ -94,16 +91,6 @@ void main() {
       Theme.of(detailContext).colorScheme.primary,
       ColorScheme.fromSeed(seedColor: Colors.orange, brightness: Brightness.dark).primary,
     );
-  });
-
-  test('Design Course dark palette keeps readable text and controls', () {
-    final theme = DesignCourseAppTheme.build(Brightness.dark);
-    final colors = theme.colorScheme;
-
-    expect(theme.brightness, Brightness.dark);
-    expect(_contrastRatio(colors.onSurface, colors.surface), greaterThanOrEqualTo(4.5));
-    expect(_contrastRatio(colors.onPrimary, colors.primary), greaterThanOrEqualTo(4.5));
-    expect(_contrastRatio(colors.outline, colors.surface), greaterThanOrEqualTo(3));
   });
 
   testWidgets('Design Course home and detail render the selected dark appearance', (WidgetTester tester) async {
@@ -281,12 +268,6 @@ void main() {
       }
     }
   });
-}
-
-double _contrastRatio(Color foreground, Color background) {
-  final lighter = math.max(foreground.computeLuminance(), background.computeLuminance());
-  final darker = math.min(foreground.computeLuminance(), background.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
 }
 
 Future<void> _selectAppAppearance(WidgetTester tester, AppAppearance appearance) async {

@@ -16,23 +16,6 @@ import 'package:templates/l10n/localizations.dart';
 import 'localized_test_app.dart';
 
 void main() {
-  test('Hotel theme keeps readable actions', () {
-    final colors = HotelAppTheme.build().colorScheme;
-
-    expect(_contrastRatio(colors.secondary, colors.surface), greaterThanOrEqualTo(4.5));
-    expect(_contrastRatio(colors.onPrimary, colors.primary), greaterThanOrEqualTo(4.5));
-  });
-
-  test('Hotel dark theme keeps readable text and controls', () {
-    final theme = HotelAppTheme.build(Brightness.dark);
-    final colors = theme.colorScheme;
-
-    expect(theme.brightness, Brightness.dark);
-    expect(_contrastRatio(colors.onSurface, colors.surface), greaterThanOrEqualTo(4.5));
-    expect(_contrastRatio(colors.onPrimary, colors.primary), greaterThanOrEqualTo(4.5));
-    expect(_contrastRatio(colors.outline, colors.surface), greaterThanOrEqualTo(3));
-  });
-
   testWidgets('Hotel screens render their complete dark appearance', (WidgetTester tester) async {
     final now = DateTime.now();
     final cases = <({Finder content, Widget screen})>[
@@ -480,13 +463,4 @@ String _fullDate(DateTime date) => DateFormat.yMMMMEEEEd('en').format(date);
 
 ValueKey<String> _calendarDayKey(DateTime date) {
   return ValueKey<String>('calendar-day-${DateFormat('yyyy-MM-dd').format(date)}');
-}
-
-double _contrastRatio(Color first, Color second) {
-  final firstLuminance = first.computeLuminance();
-  final secondLuminance = second.computeLuminance();
-  final lighter = firstLuminance >= secondLuminance ? firstLuminance : secondLuminance;
-  final darker = firstLuminance >= secondLuminance ? secondLuminance : firstLuminance;
-
-  return (lighter + 0.05) / (darker + 0.05);
 }

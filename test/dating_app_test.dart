@@ -6,34 +6,12 @@ import 'package:templates/features/gallery/template_gallery_artwork.dart';
 import 'package:templates/features/templates/dating_app/dating_chat_screen.dart';
 import 'package:templates/features/templates/dating_app/dating_home_screen.dart';
 import 'package:templates/features/templates/dating_app/dating_inbox_screen.dart';
-import 'package:templates/features/templates/dating_app/models/dating_conversation.dart';
-import 'package:templates/features/templates/dating_app/models/dating_profile.dart';
 import 'package:templates/features/templates/dating_app/widgets/dating_action_bar.dart';
 import 'package:templates/features/templates/dating_app/widgets/dating_conversation_tile.dart';
 
 import 'localized_test_app.dart';
 
 void main() {
-  test('dating profiles have stable identities and complete prompts', () {
-    expect(DatingProfile.samples(english), hasLength(4));
-    expect(
-      DatingProfile.samples(english).map((DatingProfile profile) => profile.id).toSet(),
-      hasLength(DatingProfile.samples(english).length),
-    );
-    expect(
-      DatingProfile.samples(english).every(
-        (DatingProfile profile) =>
-            profile.name.isNotEmpty && profile.answer.isNotEmpty && profile.interests.length >= 3,
-      ),
-      isTrue,
-    );
-    expect(DatingConversation.samples(english), hasLength(4));
-    expect(DatingConversation.samples(english).every((conversation) => conversation.messages.isNotEmpty), isTrue);
-    expect(DatingConversation.samples(english).map((conversation) => conversation.id).toSet(), hasLength(4));
-    expect(DatingConversation.samples(english).first.copyWith().unreadCount, 2);
-    expect(DatingConversation.samples(english).first.copyWith(unreadCount: 0).unreadCount, 0);
-  });
-
   testWidgets('dating screen can close before the first swipe', (WidgetTester tester) async {
     await _pumpDating(tester);
     expect(find.text('Mina, 29'), findsOneWidget);

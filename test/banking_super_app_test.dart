@@ -1,9 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:templates/app/app_appearance.dart';
-import 'package:templates/features/templates/banking_super_app/banking_app_theme.dart';
 import 'package:templates/features/templates/banking_super_app/banking_home_screen.dart';
 import 'package:templates/features/templates/banking_super_app/banking_transfer_screen.dart';
 import 'package:templates/l10n/localizations.dart';
@@ -11,15 +8,6 @@ import 'package:templates/l10n/localizations.dart';
 import 'localized_test_app.dart';
 
 void main() {
-  test('banking palettes keep readable text and controls', () {
-    for (final brightness in Brightness.values) {
-      final colors = BankingAppTheme.build(brightness).colorScheme;
-      expect(_contrastRatio(colors.onSurface, colors.surface), greaterThanOrEqualTo(4.5));
-      expect(_contrastRatio(colors.onPrimary, colors.primary), greaterThanOrEqualTo(4.5));
-      expect(_contrastRatio(colors.outline, colors.surface), greaterThanOrEqualTo(3));
-    }
-  });
-
   testWidgets('banking template hides balances, sends money, and freezes a card', (WidgetTester tester) async {
     tester.view
       ..devicePixelRatio = 1
@@ -124,10 +112,4 @@ void main() {
     expect(find.text(english.moneySentToValue('Lea')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-}
-
-double _contrastRatio(Color foreground, Color background) {
-  final lighter = math.max(foreground.computeLuminance(), background.computeLuminance());
-  final darker = math.min(foreground.computeLuminance(), background.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
 }

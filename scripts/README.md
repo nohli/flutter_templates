@@ -37,8 +37,9 @@ temporary storage, then remove the completed temporary review folder and disposa
 ## Runtime lookup coverage
 
 After adding or removing source messages, run `fvm dart run scripts/generate_localization_test.dart` to update the
-generated runtime getter inventory. `fvm flutter test test/localization_test.dart` loads every catalog and its gallery
-artwork through Flutter's app bundle and checks locale selection, formatting and translated interactions.
+generated runtime getter inventory. `fvm flutter test test/integration` checks real localization catalogs, bundled
+gallery artwork and font licenses. `fvm flutter test test/localization_test.dart` checks locale selection and translated
+interactions in the app. Run isolated logic with `fvm flutter test test/unit`.
 
 ## Codemagic workflow timeout
 

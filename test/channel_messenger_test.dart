@@ -1,25 +1,13 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:templates/app/app_appearance.dart';
 import 'package:templates/features/templates/channel_messenger/channel_detail_screen.dart';
 import 'package:templates/features/templates/channel_messenger/channel_messenger_home_screen.dart';
-import 'package:templates/features/templates/channel_messenger/channel_messenger_theme.dart';
 import 'package:templates/l10n/localizations.dart';
 
 import 'localized_test_app.dart';
 
 void main() {
-  test('channel messenger palettes keep readable text and controls', () {
-    for (final brightness in Brightness.values) {
-      final colors = ChannelMessengerTheme.build(brightness).colorScheme;
-      expect(_contrastRatio(colors.onSurface, colors.surface), greaterThanOrEqualTo(4.5));
-      expect(_contrastRatio(colors.onPrimary, colors.primary), greaterThanOrEqualTo(4.5));
-      expect(_contrastRatio(colors.outline, colors.surface), greaterThanOrEqualTo(3));
-    }
-  });
-
   testWidgets('channel messenger filters folders and opens an interactive channel', (WidgetTester tester) async {
     tester.view
       ..devicePixelRatio = 1
@@ -39,14 +27,15 @@ void main() {
     await tester.tap(find.text(english.designDispatch));
     await tester.pumpAndSettle();
     expect(find.byType(ChannelDetailScreen), findsOneWidget);
-    expect(find.text('127'), findsOneWidget);
-    final reaction = find.widgetWithText(ActionChip, '127');
+    const initialReactions = 127;
+    expect(find.text(english.number(initialReactions)), findsOneWidget);
+    final reaction = find.widgetWithText(ActionChip, english.number(initialReactions));
     await tester.ensureVisible(reaction);
     await tester.pumpAndSettle();
     expect(reaction.hitTestable(), findsOneWidget);
     await tester.tap(reaction.hitTestable());
     await tester.pump();
-    expect(find.text('128'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, english.number(initialReactions + 1)), findsOneWidget);
     await tester.tap(find.text(english.subscribed));
     await tester.pump();
     expect(find.text(english.subscribe), findsOneWidget);
@@ -94,10 +83,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(find.text(english.sample128KSubscribers))).brightness, Brightness.dark);
   });
-}
-
-double _contrastRatio(Color foreground, Color background) {
-  final lighter = math.max(foreground.computeLuminance(), background.computeLuminance());
-  final darker = math.min(foreground.computeLuminance(), background.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
 }

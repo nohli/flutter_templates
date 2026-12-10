@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,39 +24,6 @@ const _fontLicenseAssets = <String>[
 const _fontNames = <String>['Work Sans', 'Roboto', 'Bricolage Grotesque', 'Fraunces', 'Space Grotesk'];
 
 void main() {
-  test('contact settings use generic defaults or supplied build values', () {
-    const isContactFixture = bool.fromEnvironment('IS_CONTACT_FIXTURE');
-
-    expect(AppIdentity.supportEmail, isContactFixture ? 'support@sample.test' : 'support@example.com');
-    expect(
-      AppIdentity.privacyPolicyUri,
-      Uri.parse(isContactFixture ? 'https://sample.test/privacy' : 'https://example.com/privacy'),
-    );
-    expect(developerPortfolioUri, Uri.parse(isContactFixture ? 'https://sample.test' : 'https://example.com'));
-  });
-
-  test('feedback email preserves spaces and reserved characters', () {
-    final uri = feedbackEmailUri('Hotel & fitness + course? Yes.', english);
-
-    expect(uri.scheme, 'mailto');
-    expect(uri.path, AppIdentity.supportEmail);
-    expect(uri.queryParameters, <String, String>{
-      'subject': english.feedbackEmailSubject(AppIdentity.name),
-      'body': 'Hotel & fitness + course? Yes.',
-    });
-    expect(uri.toString(), contains('subject=${Uri.encodeComponent(english.feedbackEmailSubject(AppIdentity.name))}'));
-    expect(uri.toString(), contains('body=Hotel%20%26%20fitness%20%2B%20course%3F%20Yes.'));
-    expect(uri.toString(), isNot(contains('+')));
-  });
-
-  test('support and sharing use the project contact details', () {
-    expect(supportEmailUri(english).scheme, 'mailto');
-    expect(supportEmailUri(english).path, AppIdentity.supportEmail);
-    expect(supportEmailUri(english).queryParameters['subject'], english.supportEmailSubject(AppIdentity.name));
-    expect(developerPortfolioUri, AppIdentity.supportUri);
-    expect(inviteText(english), contains(AppIdentity.sourceUrl));
-  });
-
   testWidgets('feedback validates text and opens one truthful email draft', (WidgetTester tester) async {
     _evictAssets(<String>['assets/images/feedbackImage.png']);
     final launchResult = Completer<bool>();
@@ -196,7 +162,7 @@ void main() {
 
     await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -900));
     await tester.pumpAndSettle();
-    expect(find.text('Original open-source project'), findsNothing);
+    expect(find.byType(TextButton), findsNWidgets(4));
     await tester.tap(find.text(english.sourceCode));
     await tester.pumpAndSettle();
     await tester.tap(find.text(english.privacyPolicy));
@@ -206,7 +172,7 @@ void main() {
 
     expect(launchedUris, <Uri>[AppIdentity.sourceUri, AppIdentity.privacyPolicyUri, AppIdentity.supportUri]);
     expect(find.text(english.trademarkDisclaimer), findsOneWidget);
-    expect(find.text('The link could not be opened.'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -214,7 +180,7 @@ void main() {
     await _pumpScreen(tester, const AboutScreen(), platform: TargetPlatform.android);
 
     expect(find.text(english.sourceCode), findsOneWidget);
-    expect(find.text('Original open-source project'), findsNothing);
+    expect(find.byType(TextButton), findsNWidgets(4));
   });
 
   testWidgets('about recovers cleanly when a native link launcher throws', (WidgetTester tester) async {
@@ -224,7 +190,7 @@ void main() {
     await tester.tap(sourceLink);
     await tester.pumpAndSettle();
 
-    expect(find.text('The link could not be opened.'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.widget<TextButton>(sourceLink).onPressed, isNotNull);
     expect(tester.takeException(), isNull);
   });
@@ -244,7 +210,7 @@ void main() {
     await tester.tap(sourceLink);
     await tester.pumpAndSettle();
 
-    expect(find.text('The link could not be opened.'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.widget<TextButton>(sourceLink).onPressed, isNotNull);
     expect(tester.takeException(), isNull);
   });
@@ -290,23 +256,6 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('bundled font license registration is idempotent at the registry boundary', (WidgetTester tester) async {
-    _evictAssets(<String>[..._fontLicenseAssets, 'assets/licenses/smooth_star_rating-LICENSE.txt']);
-    registerBundledFontLicenses();
-    registerBundledFontLicenses();
-
-    final entries = await LicenseRegistry.licenses.toList();
-    final bundledPackages = entries
-        .expand((LicenseEntry entry) => entry.packages)
-        .where(<String>{..._fontNames, 'Smooth Star Rating'}.contains)
-        .toList(growable: false);
-
-    expect(bundledPackages, containsAll(<String>[..._fontNames, 'Smooth Star Rating']));
-    for (final package in <String>[..._fontNames, 'Smooth Star Rating']) {
-      expect(bundledPackages.where((String candidate) => candidate == package), hasLength(1), reason: package);
-    }
   });
 
   testWidgets('about opens native licenses with every bundled notice', (WidgetTester tester) async {

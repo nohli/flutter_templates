@@ -247,13 +247,14 @@ void main() {
     await _finishAnimations(tester);
     await tester.tap(find.text(l10n.designDispatch));
     await _finishAnimations(tester);
-    final reaction = find.widgetWithText(ActionChip, '127');
+    const initialReactions = 127;
+    final reaction = find.widgetWithText(ActionChip, l10n.number(initialReactions));
     await tester.ensureVisible(reaction);
     await _finishAnimations(tester);
     expect(reaction.hitTestable(), findsOneWidget);
     await tester.tap(reaction.hitTestable());
     await tester.pump();
-    expect(find.text('128'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, l10n.number(initialReactions + 1)), findsOneWidget);
   });
 
   testWidgets('opens a private chat and sends a message', (WidgetTester tester) async {

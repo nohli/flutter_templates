@@ -25,43 +25,6 @@ import 'localized_test_app.dart';
 import 'painted_text_contrast.dart';
 
 void main() {
-  test('template themes keep accessible semantic color roles', () {
-    final cases = <({String name, ThemeData Function() build})>[
-      (name: 'App', build: AppTheme.build),
-      (name: 'Design Course', build: DesignCourseAppTheme.build),
-      (name: 'Hotel', build: HotelAppTheme.build),
-      (name: 'Fitness', build: FitnessAppTheme.build),
-      (name: 'Finance', build: FinanceAppTheme.build),
-      (name: 'Dating', build: DatingAppTheme.build),
-    ];
-
-    for (final themeCase in cases) {
-      final theme = themeCase.build();
-      final colors = theme.colorScheme;
-
-      expect(theme.platform, defaultTargetPlatform, reason: themeCase.name);
-      _expectContrast('${themeCase.name} onSurface/surface', colors.onSurface, colors.surface, 4.5);
-      _expectContrast('${themeCase.name} onPrimary/primary', colors.onPrimary, colors.primary, 4.5);
-      _expectContrast('${themeCase.name} onError/error', colors.onError, colors.error, 4.5);
-      _expectContrast('${themeCase.name} outline/surface', colors.outline, colors.surface, 3);
-    }
-  });
-
-  test('template themes follow the runtime platform', () {
-    final originalPlatform = debugDefaultTargetPlatformOverride;
-    addTearDown(() => debugDefaultTargetPlatformOverride = originalPlatform);
-
-    for (final TargetPlatform platform in TargetPlatform.values) {
-      debugDefaultTargetPlatformOverride = platform;
-      expect(AppTheme.build().platform, platform);
-      expect(DesignCourseAppTheme.build().platform, platform);
-      expect(HotelAppTheme.build().platform, platform);
-      expect(FitnessAppTheme.build().platform, platform);
-      expect(FinanceAppTheme.build().platform, platform);
-      expect(DatingAppTheme.build().platform, platform);
-    }
-  });
-
   testWidgets('opened navigation drawer meets text contrast guidelines', (WidgetTester tester) async {
     await tester.pumpWidget(const UiTemplatesApp());
     await tester.pump();
@@ -302,16 +265,6 @@ Future<void> _expectAccessible(WidgetTester tester, {AccessibilityGuideline cont
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-}
-
-void _expectContrast(String name, Color foreground, Color background, double minimum) {
-  final foregroundLuminance = foreground.computeLuminance();
-  final backgroundLuminance = background.computeLuminance();
-  final lighter = foregroundLuminance > backgroundLuminance ? foregroundLuminance : backgroundLuminance;
-  final darker = foregroundLuminance > backgroundLuminance ? backgroundLuminance : foregroundLuminance;
-  final ratio = (lighter + 0.05) / (darker + 0.05);
-
-  expect(ratio, greaterThanOrEqualTo(minimum), reason: '$name measured ${ratio.toStringAsFixed(2)}:1');
 }
 
 void _expectNoLayoutException(WidgetTester tester) {

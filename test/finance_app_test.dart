@@ -5,8 +5,6 @@ import 'package:templates/app/sdf_rounded_rectangle_border.dart';
 import 'package:templates/features/gallery/models/template_gallery_item.dart';
 import 'package:templates/features/gallery/template_gallery_artwork.dart';
 import 'package:templates/features/templates/finance_app/finance_home_screen.dart';
-import 'package:templates/features/templates/finance_app/models/finance_transaction.dart';
-import 'package:templates/features/templates/finance_app/models/spending_category.dart';
 import 'package:templates/features/templates/finance_app/widgets/finance_bottom_bar.dart';
 import 'package:templates/features/templates/finance_app/widgets/finance_entrance.dart';
 import 'package:templates/features/templates/finance_app/widgets/quick_actions.dart';
@@ -16,20 +14,6 @@ import 'package:templates/l10n/localizations.dart';
 import 'localized_test_app.dart';
 
 void main() {
-  test('finance sample models expose stable values and bounded progress', () {
-    expect(
-      FinanceTransaction.samples(english).map((FinanceTransaction transaction) => transaction.id).toSet(),
-      hasLength(5),
-    );
-    expect(FinanceTransaction.samples(english).first.isIncome, isTrue);
-    expect(FinanceTransaction.samples(english).last.isIncome, isFalse);
-
-    const overBudget = SpendingCategory(label: 'Sample', spent: 120, budget: 100, kind: SpendingCategoryKind.food);
-    const noBudget = SpendingCategory(label: 'Sample', spent: 0, budget: 0, kind: SpendingCategoryKind.home);
-    expect(overBudget.progress, 1);
-    expect(noBudget.progress, 0);
-  });
-
   testWidgets('finance overview presents the complete sample dashboard without layout errors', (
     WidgetTester tester,
   ) async {

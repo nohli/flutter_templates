@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show ImageByteFormat;
 
+import 'package:flutter/rendering.dart' show OffsetLayer;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -20,6 +22,12 @@ import 'package:url_launcher_platform_interface/url_launcher_platform_interface.
 
 import 'support/simulator_semantics.dart';
 
+const _shareChannel = MethodChannel('dev.fluttercommunity.plus/share');
+const _linuxShareChannel = BasicMessageChannel<Object?>(
+  'dev.flutter.pigeon.url_launcher_linux.UrlLauncherApi.launchUrl',
+  StandardMessageCodec(),
+);
+
 class _TourMailHandler extends UrlLauncherPlatform {
   @override
   Null get linkDelegate => null;
@@ -37,6 +45,22 @@ class _TourMailHandler extends UrlLauncherPlatform {
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   awaitSimulatorSemantics(binding);
+  final isDesktop = Platform.isLinux || Platform.isMacOS || Platform.isWindows;
+  Future<List<int>> capture(String name) async {
+    if (!isDesktop) return binding.takeScreenshot(name);
+
+    // Desktop runners have no integration_test screenshot method
+    final view = binding.renderViews.single;
+    final image = await (view.debugLayer! as OffsetLayer).toImage(view.paintBounds);
+    try {
+      final png = (await image.toByteData(format: ImageByteFormat.png))!;
+
+      return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
+    } finally {
+      image.dispose();
+    }
+  }
+
   final tabletRequest = File('${Directory.systemTemp.path}/quick-tour-tablet.json');
   final tabletSelection = Platform.isAndroid && tabletRequest.existsSync()
       ? (jsonDecode(tabletRequest.readAsStringSync()) as List?)?.cast<String>().toSet()
@@ -58,6 +82,7 @@ void main() {
   });
   for (final item in <TemplateGalleryItem?>[null, ...TemplateGalleryItem.items]) {
     if (tabletSelection != null && item?.destination == TemplateGalleryDestination.languageLearning) continue;
+    final isDesktopSupportTour = isDesktop && item == null;
     testWidgets('tour ${item?.destination.name ?? 'gallery and support'}', (tester) async {
       navigation.start();
       addTearDown(navigation.stop);
@@ -84,16 +109,21 @@ void main() {
           }
         }
         final name = checkpoint.readAsStringSync();
-        await File('${directory.path}/failed-$name.png').writeAsBytes(await binding.takeScreenshot('failure'));
+        await File('${directory.path}/failed-$name.png').writeAsBytes(await capture('failure'));
         final visible = tester.widgetList<Text>(find.byType(Text).hitTestable()).map((w) => w.data).whereType<String>();
         fail('$name timed out waiting for $target. Visible: ${visible.take(30).join(" | ")}');
       }
 
-      Future<void> tap(Finder target) async {
-        await tester.pump();
-        if (target.evaluate().isNotEmpty && target.hitTestable().evaluate().isEmpty) {
+      Future<void> reveal(Finder target) async {
+        final isOffscreen = target.evaluate().isNotEmpty && target.hitTestable().evaluate().isEmpty;
+        if (isOffscreen) {
           await tester.ensureVisible(target.first);
         }
+      }
+
+      Future<void> tap(Finder target) async {
+        await tester.pump();
+        await reveal(target);
         await ready(target);
         await tester.tap(target.hitTestable().first);
         await tester.pump();
@@ -117,6 +147,7 @@ void main() {
 
       Future<void> shot(String name, Finder target) async {
         starting(name);
+        if (isDesktopSupportTour) await reveal(target);
         await ready(target);
         expect(tester.takeException(), isNull, reason: name);
         final notice = find.ancestor(of: target, matching: find.byType(SnackBar));
@@ -150,7 +181,7 @@ void main() {
         await frame;
         if (tabletSelection == null || tabletSelection.contains(name)) {
           captures.start();
-          final bytes = await binding.takeScreenshot('frame');
+          final bytes = await capture('frame');
           await File('${directory.path}/$name.png').writeAsBytes(bytes, flush: true);
           binding.reportData?.remove('screenshots');
           captures.stop();
@@ -225,13 +256,21 @@ void main() {
         await visit('feedback-email-ready', text(l10n.send), find.textContaining(l10n.emailReady));
 
         await section('invite', l10n.inviteFriends, text(l10n.inviteTitle));
-        const share = MethodChannel('dev.fluttercommunity.plus/share');
         final shareResponse = Completer<void>();
-        messenger.setMockMethodCallHandler(share, (_) async {
-          await shareResponse.future;
-          throw PlatformException(code: 'unavailable');
-        });
-        addTearDown(() => messenger.setMockMethodCallHandler(share, null));
+        if (Platform.isLinux) {
+          messenger.setMockDecodedMessageHandler(_linuxShareChannel, (_) async {
+            await shareResponse.future;
+
+            return ['unavailable'];
+          });
+          addTearDown(() => messenger.setMockDecodedMessageHandler(_linuxShareChannel, null));
+        } else {
+          messenger.setMockMethodCallHandler(_shareChannel, (_) async {
+            await shareResponse.future;
+            throw PlatformException(code: 'unavailable');
+          });
+          addTearDown(() => messenger.setMockMethodCallHandler(_shareChannel, null));
+        }
         await visit('invite-opening', text(l10n.share), text(l10n.opening));
         shareResponse.complete();
         await shot('invite-unavailable', text(l10n.sharingUnavailable));
@@ -403,24 +442,40 @@ void main() {
     await tester.pumpAndSettle();
     final button = find.widgetWithText(FilledButton, l10n.share);
     await tester.ensureVisible(button);
+    await tester.pump();
     final messenger = tester.binding.defaultBinaryMessenger;
-    const channel = MethodChannel('dev.fluttercommunity.plus/share');
+    final mailtoRequests = <Uri>[];
     final requests = <MethodCall>[];
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      requests.add(call);
-      // Forwards the request so the real share sheet opens
-      final reply = await messenger.delegate.send(channel.name, channel.codec.encodeMethodCall(call));
+    if (Platform.isLinux) {
+      // Linux hands the invite to the email launcher instead of a share sheet
+      messenger.setMockDecodedMessageHandler(_linuxShareChannel, (message) async {
+        mailtoRequests.add(Uri.parse((message as List<Object?>).single as String));
 
-      return reply == null ? null : channel.codec.decodeEnvelope(reply);
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        return [null];
+      });
+      addTearDown(() => messenger.setMockDecodedMessageHandler(_linuxShareChannel, null));
+    } else {
+      messenger.setMockMethodCallHandler(_shareChannel, (call) async {
+        requests.add(call);
+        // Forwards the request so the real share sheet opens
+        final reply = await messenger.delegate.send(_shareChannel.name, _shareChannel.codec.encodeMethodCall(call));
+
+        return reply == null ? null : _shareChannel.codec.decodeEnvelope(reply);
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(_shareChannel, null));
+    }
     await tester.tap(button.hitTestable());
     final deadline = DateTime.now().add(const Duration(seconds: 12));
-    while (requests.isEmpty) {
-      if (DateTime.now().isAfter(deadline)) fail('Share did not reach the native share sheet');
+    while (requests.isEmpty && mailtoRequests.isEmpty) {
+      if (DateTime.now().isAfter(deadline)) fail('Share did not reach the platform launcher');
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(requests.single.method, 'share');
-    expect((requests.single.arguments as Map<Object?, Object?>)['text'], inviteText(l10n));
+    if (Platform.isLinux) {
+      expect(mailtoRequests.single.scheme, 'mailto');
+      expect(mailtoRequests.single.queryParameters['body'], inviteText(l10n));
+    } else {
+      expect(requests.single.method, 'share');
+      expect((requests.single.arguments as Map<Object?, Object?>)['text'], inviteText(l10n));
+    }
   });
 }

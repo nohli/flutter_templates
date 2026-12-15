@@ -62,7 +62,7 @@ void main() {
     });
   }
 
-  testWidgets('support actions and copy stay inside the safe area on phone and tablet', (WidgetTester tester) async {
+  testWidgets('support actions stay visible and illustrations fit the viewport', (WidgetTester tester) async {
     final scenarios = <Widget>[
       HelpScreen(launcher: (_) async => false),
       FeedbackScreen(launcher: (_) async => false),
@@ -70,17 +70,23 @@ void main() {
     ];
     for (final viewport in <({Size size, double bottomInset})>[
       (size: const Size(430, 932), bottomInset: 34),
+      (size: const Size(800, 600), bottomInset: 0),
+      (size: const Size(600, 420), bottomInset: 0),
       (size: const Size(1600, 1024), bottomInset: 0),
     ]) {
       for (final screen in scenarios) {
         await _pumpScreen(tester, screen, size: viewport.size, bottomInset: viewport.bottomInset);
         final action = find.byType(FilledButton);
         final actionBounds = tester.getRect(action);
+        final illustration = tester.getRect(find.byType(Image));
 
         expect(action.hitTestable(), findsOneWidget);
         expect(actionBounds.left, greaterThanOrEqualTo(0));
         expect(actionBounds.right, lessThanOrEqualTo(viewport.size.width));
         expect(actionBounds.bottom, lessThanOrEqualTo(viewport.size.height - viewport.bottomInset));
+        expect(illustration.left, greaterThanOrEqualTo(0));
+        expect(illustration.right, lessThanOrEqualTo(viewport.size.width));
+        expect(illustration.bottom, lessThan(actionBounds.top));
       }
     }
 
@@ -115,9 +121,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       final action = find.byType(FilledButton);
-      final scroll = find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first;
-      await tester.scrollUntilVisible(action, 200, scrollable: scroll);
-      await tester.pumpAndSettle();
 
       final bounds = tester.getRect(action);
       expect(action.hitTestable(), findsOneWidget);

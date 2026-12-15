@@ -6,6 +6,9 @@ import '../finance_app_theme.dart';
 import '../finance_formatters.dart';
 import '../../../../l10n/localizations.dart';
 
+Color _gainColor(Brightness brightness) =>
+    brightness == Brightness.dark ? FinanceAppTheme.mint : const Color(0xFF167A5B);
+
 class BalanceCard extends StatelessWidget {
   const BalanceCard({required this.balanceIsVisible, required this.onToggleBalance, super.key});
 
@@ -14,24 +17,28 @@ class BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
     final balance = balanceIsVisible ? formatCurrency(context, 24860.20) : '••••••';
     final income = formatCurrency(context, 4200, decimalDigits: 0);
     final spending = formatCurrency(context, -2340, decimalDigits: 0);
     final usesLargeText = MediaQuery.textScalerOf(context).scale(1) >= 2;
-    final cardColor = dark ? const Color(0xFF080C13) : FinanceAppTheme.ink;
+    final cardColor = isDark ? const Color(0xFF080C13) : colors.surface;
+    final borderColor = isDark ? FinanceAppTheme.mint.withValues(alpha: 0.32) : colors.outlineVariant;
+    final gridColor = isDark ? const Color(0x10FFFFFF) : colors.onSurface.withValues(alpha: 0.06);
+    final dividerColor = isDark ? const Color(0x2EFFFFFF) : colors.outlineVariant;
 
     return Container(
       decoration: BoxDecoration(
         color: cardColor,
-        border: Border.all(color: FinanceAppTheme.mint.withValues(alpha: 0.32)),
+        border: Border.all(color: borderColor),
         borderRadius: const BorderRadius.all(Radius.circular(12)),
         boxShadow: FinanceAppTheme.softShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: <Widget>[
-          const Positioned.fill(child: CustomPaint(painter: _MarketGridPainter())),
+          Positioned.fill(child: CustomPaint(painter: _MarketGridPainter(gridColor))),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 17, 18, 18),
             child: Column(
@@ -45,7 +52,7 @@ class BalanceCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 const _PortfolioSparkline(),
                 const SizedBox(height: 14),
-                const Divider(color: Color(0x2EFFFFFF), height: 1),
+                Divider(color: dividerColor, height: 1),
                 const SizedBox(height: 14),
                 if (usesLargeText)
                   Column(
@@ -104,11 +111,14 @@ class _BalanceHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+
     return Row(
       children: <Widget>[
-        const DecoratedBox(
-          decoration: BoxDecoration(color: FinanceAppTheme.mint, shape: BoxShape.circle),
-          child: SizedBox.square(dimension: 7),
+        DecoratedBox(
+          decoration: BoxDecoration(color: _gainColor(colors.brightness), shape: BoxShape.circle),
+          child: const SizedBox.square(dimension: 7),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -117,8 +127,8 @@ class _BalanceHeader extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.fade,
             softWrap: false,
-            style: const TextStyle(
-              color: Color(0xFFB9C3D5),
+            style: TextStyle(
+              color: isDark ? const Color(0xFFB9C3D5) : colors.onSurfaceVariant,
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.3,
@@ -129,8 +139,8 @@ class _BalanceHeader extends StatelessWidget {
           tooltip: balanceIsVisible ? context.l10n.hideBalance : context.l10n.showBalance,
           onPressed: onToggleBalance,
           style: IconButton.styleFrom(
-            foregroundColor: Colors.white,
-            side: const BorderSide(color: Color(0x3DFFFFFF)),
+            foregroundColor: isDark ? Colors.white : colors.onSurface,
+            side: BorderSide(color: isDark ? const Color(0x3DFFFFFF) : colors.outlineVariant),
             shape: SdfRoundedRectangleBorder(
               devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
               borderRadius: const BorderRadius.all(Radius.circular(6)),
@@ -151,6 +161,9 @@ class _BalanceValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+
     return Semantics(
       liveRegion: true,
       label: balanceIsVisible ? context.l10n.balanceValue(balance) : context.l10n.balanceHidden,
@@ -163,8 +176,8 @@ class _BalanceValue extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.fade,
             softWrap: false,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: isDark ? Colors.white : colors.onSurface,
               fontSize: 38,
               fontWeight: FontWeight.w800,
               letterSpacing: -2,
@@ -182,6 +195,9 @@ class _BalanceTrend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    final gainColor = _gainColor(colors.brightness);
     final percentage = formatPercentage(context, 0.124, decimalDigits: 1);
 
     return Semantics(
@@ -192,14 +208,18 @@ class _BalanceTrend extends StatelessWidget {
           spacing: 5,
           runSpacing: 4,
           children: <Widget>[
-            const Icon(Icons.north_east_rounded, size: 15, color: FinanceAppTheme.mint),
+            Icon(Icons.north_east_rounded, size: 15, color: gainColor),
             Text(
               context.l10n.valueThisMonth(percentage),
-              style: const TextStyle(color: FinanceAppTheme.mint, fontSize: 11, fontWeight: FontWeight.w700),
+              style: TextStyle(color: gainColor, fontSize: 11, fontWeight: FontWeight.w700),
             ),
             Text(
               '${context.l10n.clock(17, 42)} UTC',
-              style: const TextStyle(color: Color(0xFF7B8598), fontSize: 9, letterSpacing: 0.8),
+              style: TextStyle(
+                color: isDark ? const Color(0xFF7B8598) : colors.onSurfaceVariant,
+                fontSize: 9,
+                letterSpacing: 0.8,
+              ),
             ),
           ],
         ),
@@ -214,6 +234,7 @@ class _PortfolioSparkline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final color = _gainColor(Theme.of(context).brightness);
 
     return TweenAnimationBuilder<double>(
       duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 950),
@@ -223,7 +244,9 @@ class _PortfolioSparkline extends StatelessWidget {
         return SizedBox(
           height: 72,
           width: double.infinity,
-          child: CustomPaint(painter: _PortfolioLinePainter(progress: progress)),
+          child: CustomPaint(
+            painter: _PortfolioLinePainter(progress: progress, color: color),
+          ),
         );
       },
     );
@@ -240,7 +263,10 @@ class _BalanceMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = positive ? FinanceAppTheme.mint : FinanceAppTheme.coral;
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    final lossColor = isDark ? FinanceAppTheme.coral : colors.error;
+    final color = positive ? _gainColor(colors.brightness) : lossColor;
 
     return Row(
       children: <Widget>[
@@ -263,14 +289,22 @@ class _BalanceMetric extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(label, maxLines: 1, style: const TextStyle(color: Color(0xFF8F99AB), fontSize: 10)),
+              Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(color: isDark ? const Color(0xFF8F99AB) : colors.onSurfaceVariant, fontSize: 10),
+              ),
               const SizedBox(height: 2),
               Text(
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.fade,
                 softWrap: false,
-                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  color: isDark ? Colors.white : colors.onSurface,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -281,12 +315,14 @@ class _BalanceMetric extends StatelessWidget {
 }
 
 class _MarketGridPainter extends CustomPainter {
-  const _MarketGridPainter();
+  const _MarketGridPainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0x10FFFFFF)
+      ..color = color
       ..strokeWidth = 0.6;
     for (var x = 0.0; x <= size.width; x += 32) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
@@ -297,13 +333,14 @@ class _MarketGridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MarketGridPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _MarketGridPainter oldDelegate) => oldDelegate.color != color;
 }
 
 class _PortfolioLinePainter extends CustomPainter {
-  const _PortfolioLinePainter({required this.progress});
+  const _PortfolioLinePainter({required this.progress, required this.color});
 
   final double progress;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -343,10 +380,10 @@ class _PortfolioLinePainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: <Color>[FinanceAppTheme.mint.withValues(alpha: 0.22), Colors.transparent],
+        colors: <Color>[color.withValues(alpha: 0.22), Colors.transparent],
       ).createShader(Offset.zero & size);
     final linePaint = Paint()
-      ..color = FinanceAppTheme.mint
+      ..color = color
       ..strokeWidth = 2.4
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -357,5 +394,6 @@ class _PortfolioLinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PortfolioLinePainter oldDelegate) => oldDelegate.progress != progress;
+  bool shouldRepaint(covariant _PortfolioLinePainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.color != color;
 }

@@ -5,6 +5,7 @@ import 'package:templates/app/sdf_rounded_rectangle_border.dart';
 import 'package:templates/features/gallery/models/template_gallery_item.dart';
 import 'package:templates/features/gallery/template_gallery_artwork.dart';
 import 'package:templates/features/templates/finance_app/finance_home_screen.dart';
+import 'package:templates/features/templates/finance_app/widgets/balance_card.dart';
 import 'package:templates/features/templates/finance_app/widgets/finance_bottom_bar.dart';
 import 'package:templates/features/templates/finance_app/widgets/finance_entrance.dart';
 import 'package:templates/features/templates/finance_app/widgets/quick_actions.dart';
@@ -182,12 +183,27 @@ void main() {
     expect(find.text(english.spent), findsNothing);
   });
 
-  testWidgets('finance renders the externally selected dark theme', (WidgetTester tester) async {
-    await _pumpFinance(tester, appearance: AppAppearance.dark);
+  testWidgets('the balance chart follows the selected appearance', (WidgetTester tester) async {
+    for (final appearance in <AppAppearance>[AppAppearance.light, AppAppearance.dark]) {
+      await _pumpFinance(tester, appearance: appearance);
 
-    final theme = Theme.of(tester.element(find.text(english.overview)));
-    expect(theme.brightness, Brightness.dark);
-    expect(tester.takeException(), isNull);
+      final chart = find.byType(BalanceCard);
+      final card = tester.widget<Container>(find.descendant(of: chart, matching: find.byType(Container)).first);
+      final isDark = appearance == AppAppearance.dark;
+      final theme = Theme.of(tester.element(chart));
+      final background = (card.decoration! as BoxDecoration).color!;
+      final axisIcon = tester.widget<Icon>(find.descendant(of: chart, matching: find.byIcon(Icons.north_east_rounded)));
+      final accentLuminance = axisIcon.color!.computeLuminance();
+      final backgroundLuminance = background.computeLuminance();
+      final contrast = isDark
+          ? (accentLuminance + 0.05) / (backgroundLuminance + 0.05)
+          : (backgroundLuminance + 0.05) / (accentLuminance + 0.05);
+
+      expect(theme.brightness, isDark ? Brightness.dark : Brightness.light);
+      expect(backgroundLuminance < 0.5, isDark);
+      expect(contrast, greaterThanOrEqualTo(4.5));
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('finance navigation follows the selected appearance', (WidgetTester tester) async {

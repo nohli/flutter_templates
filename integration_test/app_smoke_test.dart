@@ -124,9 +124,6 @@ void main() {
       await _finishAnimations(tester);
 
       final action = find.byType(FilledButton);
-      final supportScroll = find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first;
-      await tester.scrollUntilVisible(action, 200, scrollable: supportScroll);
-      await _finishAnimations(tester);
       expect(action.hitTestable(), findsOneWidget, reason: destination);
     }
 

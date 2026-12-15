@@ -5,9 +5,9 @@ A free, open-source gallery of Flutter interface examples.
 [Try the Flutter web app](https://templates.achim.io).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-hero-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="screenshots/readme-hero-light.png">
-  <img alt="UI Templates for Android, iOS, web, Linux, macOS, and Windows" src="screenshots/readme-hero-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-hero-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="screenshots/readme-hero-light.webp">
+  <img alt="UI Templates gallery on a tablet and phone" src="screenshots/readme-hero-light.webp">
 </picture>
 
 The public app has no private backend or telemetry integration; feedback opens a simple support-email draft.
@@ -137,20 +137,20 @@ The retired Shorebird CI service is not used.
 
 Ten reusable examples with system, light, and dark appearances across six Flutter platforms.
 
-### Web
+### Tablet
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/web-gallery-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="screenshots/web-gallery-light.png">
-  <img alt="Web gallery" src="screenshots/web-gallery-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screenshots/tablet-gallery-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="screenshots/tablet-gallery-light.webp">
+  <img alt="Tablet gallery" src="screenshots/tablet-gallery-light.webp">
 </picture>
 
 ### Mobile
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="screenshots/gallery-light.png">
-  <img alt="Mobile gallery" src="screenshots/gallery-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="screenshots/gallery-light.webp">
+  <img alt="Mobile gallery" src="screenshots/gallery-light.webp">
 </picture>
 
 ## License and attribution

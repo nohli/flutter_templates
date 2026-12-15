@@ -18,11 +18,11 @@ void main() {
   final keys = source.keys.where((key) => !key.startsWith('@')).toSet();
   final pluralKeys = keys.where((key) => _pluralMessage(source[key] as String) != null).toList();
 
-  test('app delegates use the standalone Material and Cupertino libraries', () {
-    expect(appLocalizationsDelegates, [
+  test('generated delegates use the standalone Material and Cupertino libraries', () {
+    expect(AppLocalizations.localizationsDelegates, [
       AppLocalizations.delegate,
-      GlobalMaterialLocalizations.delegate,
       GlobalCupertinoLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
       GlobalWidgetsLocalizations.delegate,
     ]);
   });

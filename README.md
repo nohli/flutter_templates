@@ -39,7 +39,7 @@ fvm dart run scripts/generate_native_localizations.dart --check
 ```
 
 Generated Dart files stay out of Git. Native menu tables and language declarations are checked in.
-If you reuse an example, install `appLocalizationsDelegates` and `AppLocalizations.supportedLocales`
+If you reuse an example, install `AppLocalizations.localizationsDelegates` and `AppLocalizations.supportedLocales`
 on its `MaterialApp`, as shown in `lib/main.dart`. Keep localized sample identifiers stable when the language changes.
 See [the artwork generation instructions](scripts/README.md) when changing the example screens or their translations.
 

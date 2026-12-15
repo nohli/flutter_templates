@@ -17,5 +17,8 @@ class LocalizedTestApp extends MaterialApp {
     super.locale = const Locale('en'),
     super.navigatorKey,
     super.navigatorObservers,
-  }) : super(localizationsDelegates: appLocalizationsDelegates, supportedLocales: AppLocalizations.supportedLocales);
+  }) : super(
+         localizationsDelegates: AppLocalizations.localizationsDelegates,
+         supportedLocales: AppLocalizations.supportedLocales,
+       );
 }

@@ -1,19 +1,9 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:intl/intl.dart';
 
-import 'cupertino_localizations.dart' as cupertino;
 import 'gen/app_localizations.dart';
-import 'material_localizations.dart' as material;
 
 export 'gen/app_localizations.dart';
-
-const appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
-  AppLocalizations.delegate,
-  material.delegate,
-  cupertino.delegate,
-  GlobalWidgetsLocalizations.delegate,
-];
 
 extension AppLocalizationContext on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);

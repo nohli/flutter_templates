@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:templates/features/templates/design_course/design_course_app_theme.dart';
 
 import 'localized_test_app.dart';
 import 'painted_text_contrast.dart';
@@ -50,7 +49,7 @@ void main() {
     });
   }
 
-  for (final (foreground, isReadable) in [(DesignCourseAppTheme.lightText, true), (const Color(0xFFBBBBBB), false)]) {
+  for (final (foreground, isReadable) in [(const Color(0xFF4A6572), true), (const Color(0xFFBBBBBB), false)]) {
     testWidgets('thin glyph contrast detects readable=$isReadable', (tester) async {
       await tester.pumpWidget(
         LocalizedTestApp(
@@ -58,7 +57,7 @@ void main() {
             backgroundColor: Colors.white,
             body: Text(
               'Choose your',
-              style: TextStyle(fontFamily: DesignCourseAppTheme.fontName, fontSize: 8, color: foreground),
+              style: TextStyle(fontFamily: 'WorkSans', fontSize: 8, color: foreground),
             ),
           ),
         ),
@@ -76,7 +75,7 @@ void main() {
           backgroundColor: Colors.white,
           body: Text(
             'Choose your',
-            style: TextStyle(fontFamily: 'WorkSans', fontSize: 6, color: DesignCourseAppTheme.lightText),
+            style: TextStyle(fontFamily: 'WorkSans', fontSize: 6, color: Color(0xFF4A6572)),
           ),
         ),
       ),

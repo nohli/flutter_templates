@@ -300,34 +300,8 @@ class _DesignCourseHomeScreenState extends State<DesignCourseHomeScreen> {
     );
   }
 
-  List<Category> _coursesMatchingQuery(List<Category> courses) {
-    final query = _searchKey(_query);
-    return courses
-        .where((Category course) {
-          final title = _searchKey(course.title);
-
-          return query.isEmpty || title.contains(query);
-        })
-        .toList(growable: false);
-  }
-
-  String _searchKey(String value) {
-    final language = Localizations.localeOf(context).languageCode;
-    final isTurkish = language == 'tr';
-    final text = isTurkish ? value.replaceAll('I', 'ı').replaceAll('İ', 'i') : value;
-    final key = text.toLowerCase();
-    final isGreek = language == 'el';
-
-    if (isGreek) {
-      // Fold final sigma and Greek accents for uppercase searches
-      const variants = 'άέήίόύώΐΰς';
-      const folded = 'αεηιουωϊϋσ';
-
-      return key.replaceAllMapped(RegExp('[$variants]'), (match) => folded[variants.indexOf(match[0]!)]);
-    }
-
-    return key;
-  }
+  List<Category> _coursesMatchingQuery(List<Category> courses) =>
+      Category.matchingQuery(courses, query: _query, language: Localizations.localeOf(context).languageCode);
 
   Widget _buildAppBar(ColorScheme colors) {
     return Padding(

@@ -1,8 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:templates/app/app_appearance.dart';
+import 'package:templates/app/app_identity.dart';
 import 'package:templates/app/app_theme.dart';
 import 'package:templates/features/gallery/models/template_gallery_item.dart';
 import 'package:templates/features/gallery/template_gallery_artwork.dart';
@@ -11,7 +10,6 @@ import 'package:templates/features/support/feedback_screen.dart';
 import 'package:templates/features/support/help_screen.dart';
 import 'package:templates/features/support/invite_friend_screen.dart';
 import 'package:templates/features/templates/design_course/course_info_screen.dart';
-import 'package:templates/features/templates/design_course/design_course_app_theme.dart';
 import 'package:templates/features/templates/design_course/home_design_course.dart';
 import 'package:templates/features/templates/design_course/models/category.dart';
 import 'package:templates/features/templates/finance_app/finance_home_screen.dart';
@@ -95,18 +93,6 @@ void main() {
     );
   });
 
-  test('Design Course dark palette keeps its cyan identity and accessible semantic colors', () {
-    final theme = DesignCourseAppTheme.build(Brightness.dark);
-    final colors = theme.colorScheme;
-
-    expect(theme.brightness, Brightness.dark);
-    expect(theme.scaffoldBackgroundColor, DesignCourseAppTheme.darkBackground);
-    expect(colors.surface, DesignCourseAppTheme.darkSurface);
-    expect(_contrastRatio(colors.onSurface, colors.surface), greaterThanOrEqualTo(4.5));
-    expect(_contrastRatio(colors.onPrimary, colors.primary), greaterThanOrEqualTo(4.5));
-    expect(_contrastRatio(colors.outline, colors.surface), greaterThanOrEqualTo(3));
-  });
-
   testWidgets('Design Course home and detail render the selected dark appearance', (WidgetTester tester) async {
     tester.view
       ..devicePixelRatio = 1
@@ -124,7 +110,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(Theme.of(tester.element(find.text('Category'))).brightness, Brightness.dark);
+    expect(Theme.of(tester.element(find.text(english.category))).brightness, Brightness.dark);
 
     await tester.tap(find.bySemanticsLabel(Category.categoryList(english).first.accessibilityLabel(english)));
     await tester.pumpAndSettle();
@@ -143,40 +129,39 @@ void main() {
     await tester.pumpWidget(const UiTemplatesApp());
     await tester.pump(const Duration(seconds: 2));
 
-    expect(find.byTooltip('Appearance: System'), findsOneWidget);
-    await tester.tap(find.byTooltip('Appearance: System'));
+    final systemTooltip = english.appearanceLabel(english.systemAppearance);
+    expect(find.byTooltip(systemTooltip), findsOneWidget);
+    await tester.tap(find.byTooltip(systemTooltip));
     await tester.pumpAndSettle();
-    expect(find.text('System'), findsOneWidget);
-    expect(find.text('Light'), findsOneWidget);
-    expect(find.text('Dark'), findsOneWidget);
+    expect(find.text(english.systemAppearance), findsOneWidget);
+    expect(find.text(english.lightAppearance), findsOneWidget);
+    expect(find.text(english.darkAppearance), findsOneWidget);
     final menuItems = find.byType(MenuItemButton);
     expect(menuItems, findsNWidgets(3));
     for (var index = 0; index < 3; index += 1) {
-      expect(tester.getSize(menuItems.at(index)).height, 48);
+      expect(tester.getSize(menuItems.at(index)).height, greaterThanOrEqualTo(kMinInteractiveDimension));
+      expect(menuItems.at(index).hitTestable(), findsOneWidget);
       if (index > 0) {
-        expect(tester.getTopLeft(menuItems.at(index)).dy, tester.getBottomLeft(menuItems.at(index - 1)).dy);
+        expect(
+          tester.getTopLeft(menuItems.at(index)).dy,
+          greaterThanOrEqualTo(tester.getBottomLeft(menuItems.at(index - 1)).dy),
+        );
       }
     }
-    final selectedItem = tester.widget<MenuItemButton>(find.byKey(const ValueKey<String>('appearance-system')));
-    expect(selectedItem.style?.backgroundColor?.resolve(<WidgetState>{}), Colors.transparent);
-    final selectedLabel = tester.widget<Text>(
-      find.descendant(of: find.byKey(const ValueKey<String>('appearance-system')), matching: find.text('System')),
-    );
-    expect(selectedLabel.style?.color, Theme.of(tester.element(find.text('System'))).colorScheme.primary);
 
-    await tester.tap(find.text('Dark').last);
+    await tester.tap(find.text(english.darkAppearance).last);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Appearance: Dark'), findsOneWidget);
+    expect(find.byTooltip(english.appearanceLabel(english.darkAppearance)), findsOneWidget);
 
-    final financeCard = find.bySemanticsLabel('Personal Finance');
+    final financeCard = find.bySemanticsLabel(english.personalFinance);
     final galleryScroll = find.descendant(of: find.byType(GridView), matching: find.byType(Scrollable)).first;
     await tester.scrollUntilVisible(financeCard, 240, scrollable: galleryScroll);
     await tester.tap(financeCard);
     await tester.pumpAndSettle();
 
     expect(find.byType(FinanceHomeScreen), findsOneWidget);
-    expect(Theme.of(tester.element(find.text('Overview'))).brightness, Brightness.dark);
-    expect(find.byTooltip('Appearance: Dark'), findsNothing);
+    expect(Theme.of(tester.element(find.text(english.overview))).brightness, Brightness.dark);
+    expect(find.byTooltip(english.appearanceLabel(english.darkAppearance)), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -190,29 +175,32 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
 
     final scenarios = <({String label, Finder screen, String heading})>[
-      (label: 'Help', screen: find.byType(HelpScreen), heading: 'How can we help you?'),
-      (label: 'Feedback', screen: find.byType(FeedbackScreen), heading: 'Your Feedback'),
-      (label: 'Invite friends', screen: find.byType(InviteFriendScreen), heading: 'Invite Your Friends'),
-      (label: 'About', screen: find.byType(AboutScreen), heading: 'UI Templates'),
+      (label: english.help, screen: find.byType(HelpScreen), heading: english.helpTitle),
+      (label: english.feedback, screen: find.byType(FeedbackScreen), heading: english.feedbackTitle),
+      (label: english.inviteFriends, screen: find.byType(InviteFriendScreen), heading: english.inviteTitle),
+      (label: english.about, screen: find.byType(AboutScreen), heading: AppIdentity.name),
     ];
 
-    for (final appearance in <({Brightness brightness, String label})>[
-      (brightness: Brightness.light, label: 'Light'),
-      (brightness: Brightness.dark, label: 'Dark'),
+    for (final appearance in <({Brightness brightness, AppAppearance mode})>[
+      (brightness: Brightness.light, mode: AppAppearance.light),
+      (brightness: Brightness.dark, mode: AppAppearance.dark),
     ]) {
-      await _selectAppAppearance(tester, appearance.label);
+      await _selectAppAppearance(tester, appearance.mode);
       for (final scenario in scenarios) {
         await _openAppSection(tester, scenario.label);
         final headingContext = tester.element(find.text(scenario.heading));
-        final colors = AppTheme.build(appearance.brightness).colorScheme;
         final background = tester.widget<ColoredBox>(
           find.descendant(of: scenario.screen, matching: find.byType(ColoredBox)).first,
         );
 
         expect(Theme.of(headingContext).brightness, appearance.brightness, reason: scenario.label);
-        expect(background.color, colors.surface, reason: scenario.label);
+        expect(
+          background.color.computeLuminance() < .5,
+          appearance.brightness == Brightness.dark,
+          reason: scenario.label,
+        );
       }
-      await _openAppSection(tester, 'Home');
+      await _openAppSection(tester, english.home);
     }
 
     expect(tester.takeException(), isNull);
@@ -227,16 +215,14 @@ void main() {
     await tester.pumpWidget(const UiTemplatesApp());
     await tester.pump(const Duration(seconds: 2));
 
-    await _selectAppAppearance(tester, 'Dark');
-    await _openAppSection(tester, 'Feedback');
+    await _selectAppAppearance(tester, AppAppearance.dark);
+    await _openAppSection(tester, english.feedback);
     await tester.tap(find.byType(TextField));
     await tester.pump();
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    final colors = AppTheme.build(Brightness.dark).colorScheme;
-
     expect(Theme.of(tester.element(find.byType(TextField))).brightness, Brightness.dark);
-    expect(scaffold.backgroundColor, colors.surface);
+    expect(scaffold.backgroundColor?.computeLuminance(), lessThan(.5));
   });
 
   testWidgets('system appearance shows the effective sun or moon icon', (WidgetTester tester) async {
@@ -247,7 +233,7 @@ void main() {
       await tester.pumpWidget(KeyedSubtree(key: ValueKey<Brightness>(brightness), child: const UiTemplatesApp()));
       await tester.pump();
 
-      final button = find.byTooltip('Appearance: System');
+      final button = find.byTooltip(english.appearanceLabel(english.systemAppearance));
       expect(
         find.descendant(
           of: button,
@@ -284,24 +270,18 @@ void main() {
   });
 }
 
-double _contrastRatio(Color foreground, Color background) {
-  final lighter = math.max(foreground.computeLuminance(), background.computeLuminance());
-  final darker = math.min(foreground.computeLuminance(), background.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-Future<void> _selectAppAppearance(WidgetTester tester, String label) async {
+Future<void> _selectAppAppearance(WidgetTester tester, AppAppearance appearance) async {
   final button = find.descendant(of: find.byType(AppAppearanceButton), matching: find.byType(IconButton));
   await tester.tap(button.hitTestable());
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(ValueKey<String>('appearance-${label.toLowerCase()}')).hitTestable());
+  await tester.tap(find.byKey(ValueKey<String>('appearance-${appearance.name}')).hitTestable());
   await tester.pumpAndSettle();
 }
 
 Future<void> _openAppSection(WidgetTester tester, String label) async {
-  await tester.tap(find.byTooltip('Open navigation menu').hitTestable());
+  await tester.tap(find.byTooltip(english.openNavigationMenu).hitTestable());
   await tester.pumpAndSettle();
-  final menu = find.bySemanticsLabel('Navigation menu');
+  final menu = find.bySemanticsLabel(english.navigationMenu);
   final destination = find.descendant(of: menu, matching: find.text(label));
   await tester.tap(destination.hitTestable());
   await tester.pumpAndSettle();

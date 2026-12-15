@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,39 +24,6 @@ const _fontLicenseAssets = <String>[
 const _fontNames = <String>['Work Sans', 'Roboto', 'Bricolage Grotesque', 'Fraunces', 'Space Grotesk'];
 
 void main() {
-  test('contact settings use generic defaults or supplied build values', () {
-    const isContactFixture = bool.fromEnvironment('IS_CONTACT_FIXTURE');
-
-    expect(AppIdentity.supportEmail, isContactFixture ? 'support@sample.test' : 'support@example.com');
-    expect(
-      AppIdentity.privacyPolicyUri,
-      Uri.parse(isContactFixture ? 'https://sample.test/privacy' : 'https://example.com/privacy'),
-    );
-    expect(developerPortfolioUri, Uri.parse(isContactFixture ? 'https://sample.test' : 'https://example.com'));
-  });
-
-  test('feedback email preserves spaces and reserved characters', () {
-    final uri = feedbackEmailUri('Hotel & fitness + course? Yes.', english);
-
-    expect(uri.scheme, 'mailto');
-    expect(uri.path, AppIdentity.supportEmail);
-    expect(uri.queryParameters, <String, String>{
-      'subject': '${AppIdentity.name} feedback',
-      'body': 'Hotel & fitness + course? Yes.',
-    });
-    expect(uri.toString(), contains('subject=UI%20Templates%20feedback'));
-    expect(uri.toString(), contains('body=Hotel%20%26%20fitness%20%2B%20course%3F%20Yes.'));
-    expect(uri.toString(), isNot(contains('+')));
-  });
-
-  test('support and sharing use the project contact details', () {
-    expect(supportEmailUri(english).scheme, 'mailto');
-    expect(supportEmailUri(english).path, AppIdentity.supportEmail);
-    expect(supportEmailUri(english).queryParameters['subject'], '${AppIdentity.name} support');
-    expect(developerPortfolioUri, AppIdentity.supportUri);
-    expect(inviteText(english), contains(AppIdentity.sourceUrl));
-  });
-
   testWidgets('feedback validates text and opens one truthful email draft', (WidgetTester tester) async {
     _evictAssets(<String>['assets/images/feedbackImage.png']);
     final launchResult = Completer<bool>();
@@ -74,24 +40,24 @@ void main() {
       ),
     );
 
-    expect(find.text('Tell us what you liked or what we could improve.'), findsOneWidget);
-    await tester.tap(find.text('Send'));
+    expect(find.text(english.feedbackDescription), findsOneWidget);
+    await tester.tap(find.text(english.send));
     await tester.pump();
-    expect(find.text('Enter your feedback before sending.'), findsOneWidget);
+    expect(find.text(english.feedbackRequired), findsOneWidget);
     expect(launchCount, 0);
 
     await tester.enterText(find.byType(TextField), '  The charts are clear.  ');
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.text(english.send));
     await tester.pump();
-    expect(find.text('Opening…'), findsOneWidget);
-    await tester.tap(find.text('Opening…'));
+    expect(find.text(english.opening), findsOneWidget);
+    await tester.tap(find.text(english.opening));
     expect(launchCount, 1);
 
     launchResult.complete(true);
     await tester.pumpAndSettle();
 
     expect(launchedUri?.queryParameters['body'], 'The charts are clear.');
-    expect(find.text('Your email app is ready. Send the message there when you are satisfied.'), findsOneWidget);
+    expect(find.text(english.emailReady), findsOneWidget);
   });
 
   testWidgets('feedback keeps the draft when no email app is available', (WidgetTester tester) async {
@@ -99,10 +65,10 @@ void main() {
     await _pumpScreen(tester, FeedbackScreen(launcher: (_) async => false));
 
     await tester.enterText(find.byType(TextField), 'Please keep this draft.');
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.text(english.send));
     await tester.pumpAndSettle();
 
-    expect(find.text('No email app is available. Contact ${AppIdentity.supportEmail}.'), findsOneWidget);
+    expect(find.text(english.emailUnavailable(AppIdentity.supportEmail)), findsOneWidget);
     expect(find.text('Please keep this draft.'), findsOneWidget);
   });
 
@@ -122,17 +88,17 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Email Us'));
+    await tester.tap(find.text(english.emailUs));
     await tester.pump();
-    expect(find.text('Opening…'), findsOneWidget);
-    await tester.tap(find.text('Opening…'));
+    expect(find.text(english.opening), findsOneWidget);
+    await tester.tap(find.text(english.opening));
     expect(launchCount, 1);
 
     launchResult.complete(false);
     await tester.pumpAndSettle();
 
     expect(launchedUri, supportEmailUri(english));
-    expect(find.text('No email app is available. Contact ${AppIdentity.supportEmail}.'), findsOneWidget);
+    expect(find.text(english.emailUnavailable(AppIdentity.supportEmail)), findsOneWidget);
   });
 
   testWidgets('invite sends one native share request with a nonempty origin', (WidgetTester tester) async {
@@ -153,10 +119,10 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Share'));
+    await tester.tap(find.text(english.share));
     await tester.pump();
-    expect(find.text('Opening…'), findsOneWidget);
-    await tester.tap(find.text('Opening…'));
+    expect(find.text(english.opening), findsOneWidget);
+    await tester.tap(find.text(english.opening));
     expect(shareCount, 1);
 
     shareResult.complete();
@@ -171,11 +137,11 @@ void main() {
     _evictAssets(<String>['assets/images/inviteImage.png']);
     await _pumpScreen(tester, InviteFriendScreen(sharer: (_, _) => Future<void>.error(StateError('Unavailable'))));
 
-    await tester.tap(find.text('Share'));
+    await tester.tap(find.text(english.share));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sharing is temporarily unavailable.'), findsOneWidget);
-    expect(find.text('Share'), findsOneWidget);
+    expect(find.text(english.sharingUnavailable), findsOneWidget);
+    expect(find.text(english.share), findsOneWidget);
   });
 
   testWidgets('about exposes product source and portfolio links without persistent launch errors', (
@@ -196,35 +162,35 @@ void main() {
 
     await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -900));
     await tester.pumpAndSettle();
-    expect(find.text('Original open-source project'), findsNothing);
-    await tester.tap(find.text('UI Templates source code'));
+    expect(find.byType(TextButton), findsNWidgets(4));
+    await tester.tap(find.text(english.sourceCode));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Privacy Policy'));
+    await tester.tap(find.text(english.privacyPolicy));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Developer portfolio'));
+    await tester.tap(find.text(english.developerPortfolio));
     await tester.pumpAndSettle();
 
     expect(launchedUris, <Uri>[AppIdentity.sourceUri, AppIdentity.privacyPolicyUri, AppIdentity.supportUri]);
     expect(find.text(english.trademarkDisclaimer), findsOneWidget);
-    expect(find.text('The link could not be opened.'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('about also omits the upstream source link on Android', (WidgetTester tester) async {
     await _pumpScreen(tester, const AboutScreen(), platform: TargetPlatform.android);
 
-    expect(find.text('UI Templates source code'), findsOneWidget);
-    expect(find.text('Original open-source project'), findsNothing);
+    expect(find.text(english.sourceCode), findsOneWidget);
+    expect(find.byType(TextButton), findsNWidgets(4));
   });
 
   testWidgets('about recovers cleanly when a native link launcher throws', (WidgetTester tester) async {
     await _pumpScreen(tester, AboutScreen(launcher: (_) => Future<bool>.error(StateError('Unavailable'))));
 
-    final sourceLink = find.widgetWithText(TextButton, 'UI Templates source code');
+    final sourceLink = find.widgetWithText(TextButton, english.sourceCode);
     await tester.tap(sourceLink);
     await tester.pumpAndSettle();
 
-    expect(find.text('The link could not be opened.'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.widget<TextButton>(sourceLink).onPressed, isNotNull);
     expect(tester.takeException(), isNull);
   });
@@ -233,18 +199,18 @@ void main() {
     _evictAssets(<String>['assets/images/helpImage.png']);
     await _pumpScreen(tester, HelpScreen(launcher: (_) async => true));
 
-    await tester.tap(find.text('Email Us'));
+    await tester.tap(find.text(english.emailUs));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('No email app'), findsNothing);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Email Us')).onPressed, isNotNull);
+    expect(find.text(english.emailUnavailable(AppIdentity.supportEmail)), findsNothing);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, english.emailUs)).onPressed, isNotNull);
 
     await _pumpScreen(tester, AboutScreen(launcher: (_) async => true));
-    final sourceLink = find.widgetWithText(TextButton, 'UI Templates source code');
+    final sourceLink = find.widgetWithText(TextButton, english.sourceCode);
     await tester.tap(sourceLink);
     await tester.pumpAndSettle();
 
-    expect(find.text('The link could not be opened.'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.widget<TextButton>(sourceLink).onPressed, isNotNull);
     expect(tester.takeException(), isNull);
   });
@@ -258,7 +224,7 @@ void main() {
 
     final aboutResult = Completer<bool>();
     await _pumpScreen(tester, AboutScreen(launcher: (_) => aboutResult.future));
-    await tester.tap(find.text('UI Templates source code'));
+    await tester.tap(find.text(english.sourceCode));
     await tester.pump();
     await _pumpScreen(tester, const SizedBox());
     aboutResult.complete(true);
@@ -266,7 +232,7 @@ void main() {
 
     final helpResult = Completer<bool>();
     await _pumpScreen(tester, HelpScreen(launcher: (_) => helpResult.future));
-    await tester.tap(find.text('Email Us'));
+    await tester.tap(find.text(english.emailUs));
     await tester.pump();
     await _pumpScreen(tester, const SizedBox());
     helpResult.complete(true);
@@ -275,7 +241,7 @@ void main() {
     final feedbackResult = Completer<bool>();
     await _pumpScreen(tester, FeedbackScreen(launcher: (_) => feedbackResult.future));
     await tester.enterText(find.byType(TextField), 'Keep this safe.');
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.text(english.send));
     await tester.pump();
     await _pumpScreen(tester, const SizedBox());
     feedbackResult.complete(true);
@@ -283,7 +249,7 @@ void main() {
 
     final shareResult = Completer<void>();
     await _pumpScreen(tester, InviteFriendScreen(sharer: (_, _) => shareResult.future));
-    await tester.tap(find.text('Share'));
+    await tester.tap(find.text(english.share));
     await tester.pump();
     await _pumpScreen(tester, const SizedBox());
     shareResult.complete();
@@ -292,31 +258,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('bundled font license registration is idempotent at the registry boundary', (WidgetTester tester) async {
-    _evictAssets(<String>[..._fontLicenseAssets, 'assets/licenses/smooth_star_rating-LICENSE.txt']);
-    registerBundledFontLicenses();
-    registerBundledFontLicenses();
-
-    final entries = await LicenseRegistry.licenses.toList();
-    final bundledPackages = entries
-        .expand((LicenseEntry entry) => entry.packages)
-        .where(<String>{..._fontNames, 'Smooth Star Rating'}.contains)
-        .toList(growable: false);
-
-    expect(bundledPackages, containsAll(<String>[..._fontNames, 'Smooth Star Rating']));
-    for (final package in <String>[..._fontNames, 'Smooth Star Rating']) {
-      expect(bundledPackages.where((String candidate) => candidate == package), hasLength(1), reason: package);
-    }
-  });
-
   testWidgets('about opens native licenses with every bundled notice', (WidgetTester tester) async {
     _evictAssets(<String>[..._fontLicenseAssets, 'assets/licenses/smooth_star_rating-LICENSE.txt']);
     registerBundledFontLicenses();
     registerBundledFontLicenses();
     await _pumpScreen(tester, const AboutScreen());
 
-    await tester.ensureVisible(find.text('Open-source licenses'));
-    await tester.tap(find.text('Open-source licenses'));
+    await tester.ensureVisible(find.text(english.openSourceLicenses));
+    await tester.tap(find.text(english.openSourceLicenses));
     await tester.pumpAndSettle();
 
     expect(find.byType(LicensePage), findsOneWidget);

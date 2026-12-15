@@ -18,35 +18,42 @@ class IllustratedSupportLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final illustrationSize = math.min(600.0, math.max(0.0, constraints.maxWidth - 48));
-        return CustomScrollView(
-          slivers: <Widget>[
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              sliver: SliverFillRemaining(
-                hasScrollBody: false,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    Column(
-                      children: <Widget>[
-                        Center(
-                          child: SizedBox.square(
-                            dimension: illustrationSize,
-                            child: Image.asset(illustrationPath, fit: BoxFit.contain, excludeFromSemantics: true),
+        // The bundled illustrations are 600 px square
+        final nativeIllustrationSize = 600 / MediaQuery.devicePixelRatioOf(context);
+        final availableWidth = math.max(0.0, constraints.maxWidth - 48);
+        final illustrationSize = math.min(nativeIllustrationSize, math.min(availableWidth, constraints.maxHeight / 3));
+
+        return Column(
+          children: <Widget>[
+            Expanded(
+              child: CustomScrollView(
+                slivers: <Widget>[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+                    sliver: SliverToBoxAdapter(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 560),
+                          child: Column(
+                            children: <Widget>[
+                              Image.asset(
+                                illustrationPath,
+                                width: illustrationSize,
+                                height: illustrationSize,
+                                fit: BoxFit.contain,
+                                excludeFromSemantics: true,
+                              ),
+                              ...content,
+                            ],
                           ),
                         ),
-                        ...content,
-                      ],
+                      ),
                     ),
-                    Padding(
-                      padding: EdgeInsets.only(top: 24, bottom: MediaQuery.paddingOf(context).bottom + 24),
-                      child: action,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
+            Padding(padding: EdgeInsets.fromLTRB(24, 12, 24, MediaQuery.paddingOf(context).bottom + 24), child: action),
           ],
         );
       },

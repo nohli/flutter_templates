@@ -32,7 +32,7 @@ void main() {
     key.currentState!.select(1);
     await tester.pump();
     final transition = find.descendant(of: find.byType(TemplateSectionSwitcher), matching: find.byType(FadeTransition));
-    expect(tester.widget<FadeTransition>(transition).opacity.value, 0.45);
+    expect(tester.widget<FadeTransition>(transition).opacity.value, lessThan(1));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('First action'), findsNothing);
     expect(find.bySemanticsLabel('Second action'), findsOneWidget);

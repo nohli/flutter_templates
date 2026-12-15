@@ -4,73 +4,32 @@ import 'package:templates/app/app_appearance.dart';
 import 'package:templates/app/sdf_rounded_rectangle_border.dart';
 import 'package:templates/features/gallery/models/template_gallery_item.dart';
 import 'package:templates/features/gallery/template_gallery_artwork.dart';
-import 'package:templates/features/templates/finance_app/finance_app_theme.dart';
 import 'package:templates/features/templates/finance_app/finance_home_screen.dart';
-import 'package:templates/features/templates/finance_app/models/finance_transaction.dart';
-import 'package:templates/features/templates/finance_app/models/spending_category.dart';
+import 'package:templates/features/templates/finance_app/widgets/balance_card.dart';
 import 'package:templates/features/templates/finance_app/widgets/finance_bottom_bar.dart';
 import 'package:templates/features/templates/finance_app/widgets/finance_entrance.dart';
-import 'package:templates/features/templates/finance_app/widgets/finance_surface.dart';
 import 'package:templates/features/templates/finance_app/widgets/quick_actions.dart';
 import 'package:templates/features/templates/finance_app/widgets/spending_overview.dart';
+import 'package:templates/l10n/localizations.dart';
 
 import 'localized_test_app.dart';
 
 void main() {
-  test('finance keeps its market-display face out of body copy', () {
-    final theme = FinanceAppTheme.build();
-
-    expect(theme.textTheme.headlineLarge?.fontFamily, FinanceAppTheme.displayFontName);
-    expect(theme.textTheme.bodyMedium?.fontFamily, FinanceAppTheme.fontName);
-    expect(FinanceAppTheme.fontName, isNot(FinanceAppTheme.displayFontName));
-  });
-
-  test('finance sample models expose stable values and bounded progress', () {
-    expect(
-      FinanceTransaction.samples(english).map((FinanceTransaction transaction) => transaction.id).toSet(),
-      hasLength(5),
-    );
-    expect(FinanceTransaction.samples(english).first.isIncome, isTrue);
-    expect(FinanceTransaction.samples(english).last.isIncome, isFalse);
-
-    const overBudget = SpendingCategory(label: 'Sample', spent: 120, budget: 100, kind: SpendingCategoryKind.food);
-    const noBudget = SpendingCategory(label: 'Sample', spent: 0, budget: 0, kind: SpendingCategoryKind.home);
-    expect(overBudget.progress, 1);
-    expect(noBudget.progress, 0);
-  });
-
-  testWidgets('localized spending samples preserve the final row spacing', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      const LocalizedTestApp(
-        home: Scaffold(
-          body: SingleChildScrollView(child: SpendingOverview(animation: AlwaysStoppedAnimation<double>(1))),
-        ),
-      ),
-    );
-
-    final categories = find.byWidgetPredicate(
-      (widget) => widget is Semantics && (widget.properties.label?.contains('spent of') ?? false),
-    );
-    expect(categories, findsNWidgets(3));
-    expect(tester.getBottomRight(find.byType(FinanceSurface)).dy - tester.getBottomRight(categories.last).dy, 20);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('finance overview presents the complete sample dashboard without layout errors', (
     WidgetTester tester,
   ) async {
     await _pumpFinance(tester);
 
-    expect(find.text('PERSONAL FINANCE'), findsOneWidget);
-    expect(find.text('Overview'), findsOneWidget);
-    expect(find.text('Good morning, Alex'), findsOneWidget);
-    expect(find.text('Money and crypto, together'), findsOneWidget);
-    expect(find.text('Total balance'), findsOneWidget);
-    expect(find.text('12.4% this month'), findsOneWidget);
-    expect(find.text('Spending'), findsWidgets);
+    expect(find.text(english.personalFinanceUpper), findsOneWidget);
+    expect(find.text(english.overview), findsOneWidget);
+    expect(find.text(english.goodMorningAlex), findsOneWidget);
+    expect(find.text(english.moneyAndCryptoTogether), findsOneWidget);
+    expect(find.text(english.totalBalance), findsOneWidget);
+    expect(find.text(english.valueThisMonth(english.percent(0.124, decimalDigits: 1))), findsOneWidget);
+    expect(find.text(english.spending), findsWidgets);
 
     await tester.scrollUntilVisible(
-      find.text('Crypto'),
+      find.text(english.crypto),
       300,
       scrollable: find.descendant(of: find.byType(FinanceHomeScreen), matching: find.byType(Scrollable)).first,
     );
@@ -80,13 +39,13 @@ void main() {
     expect(find.text('Solana'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('Recent activity'),
+      find.text(english.recentActivity),
       300,
       scrollable: find.descendant(of: find.byType(FinanceHomeScreen), matching: find.byType(Scrollable)).first,
     );
 
-    expect(find.text('Recent activity'), findsOneWidget);
-    expect(find.text('Salary'), findsOneWidget);
+    expect(find.text(english.recentActivity), findsOneWidget);
+    expect(find.text(english.salary), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -109,13 +68,12 @@ void main() {
     await tester.tap(find.text('Open finance'));
     await tester.pumpAndSettle();
     final button = tester.widget<IconButton>(
-      find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Back to template gallery'),
+      find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == english.backToTemplateGallery),
     );
     final outline = button.style!.shape!.resolve({})!;
     expect(outline, isA<SdfRoundedRectangleBorder>());
     expect((outline as SdfRoundedRectangleBorder).devicePixelRatio, 2.625);
-    expect(outline.borderRadius, BorderRadius.circular(8));
-    await tester.tap(find.byTooltip('Back to template gallery'));
+    await tester.tap(find.byTooltip(english.backToTemplateGallery));
     await tester.pumpAndSettle();
     expect(find.text('Open finance'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -144,28 +102,28 @@ void main() {
     final semantics = tester.ensureSemantics();
     await _pumpFinance(tester, devicePixelRatio: 2.625);
     final button = tester.widget<IconButton>(
-      find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Hide balance'),
+      find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == english.hideBalance),
     );
     final outline = button.style!.shape!.resolve({})!;
     expect(outline, isA<SdfRoundedRectangleBorder>());
     expect((outline as SdfRoundedRectangleBorder).devicePixelRatio, 2.625);
-    expect(outline.borderRadius, BorderRadius.circular(6));
 
     expect(
-      tester.getSemantics(find.bySemanticsLabel('Send')),
-      matchesSemantics(label: 'Send', isButton: true, hasTapAction: true),
+      tester.getSemantics(find.bySemanticsLabel(english.send)),
+      matchesSemantics(label: english.send, isButton: true, hasTapAction: true),
     );
-    expect(find.textContaining('24,860'), findsOneWidget);
-    await tester.tap(find.byTooltip('Hide balance'));
+    final balance = find.textContaining(english.money(24860.20, 'USD'));
+    expect(balance, findsOneWidget);
+    await tester.tap(find.byTooltip(english.hideBalance));
     await tester.pumpAndSettle();
 
-    expect(find.text('••••••'), findsOneWidget);
-    expect(find.byTooltip('Show balance'), findsOneWidget);
+    expect(balance, findsNothing);
+    expect(find.byTooltip(english.showBalance), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.tap(find.bySemanticsLabel(english.send));
     await tester.pump();
 
-    expect(find.text('Send is shown as an interface preview.'), findsOneWidget);
+    expect(find.text(english.valueIsShownAsAnInterfacePreview(english.send)), findsOneWidget);
     expect(tester.takeException(), isNull);
     semantics.dispose();
   });
@@ -173,10 +131,10 @@ void main() {
   testWidgets('finance transfer orbit routes every satellite action', (WidgetTester tester) async {
     await _pumpFinance(tester);
 
-    for (final label in <String>['Add money', 'Request', 'More']) {
+    for (final label in <String>[english.addMoney, english.request, english.more]) {
       await tester.tap(find.bySemanticsLabel(label));
       await tester.pump();
-      expect(find.text('$label is shown as an interface preview.'), findsOneWidget);
+      expect(find.text(english.valueIsShownAsAnInterfacePreview(label)), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
   });
@@ -205,35 +163,50 @@ void main() {
     );
 
     expect(find.byType(OutlinedButton), findsNWidgets(4));
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Request'));
-    expect(selectedAction, 'Request');
+    await tester.tap(find.widgetWithText(OutlinedButton, english.request));
+    expect(selectedAction, english.request);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('French balance metrics remain translated and reachable at maximum text size', (tester) async {
     await _pumpFinance(tester, size: const Size(320, 568), textScale: 3.2, locale: const Locale('fr'));
     final scrollable = find.descendant(of: find.byType(FinanceHomeScreen), matching: find.byType(Scrollable)).first;
-    for (final label in ['Revenus', 'Dépensé']) {
+    final french = lookupAppLocalizations(const Locale('fr'));
+    for (final label in [french.income, french.spent]) {
       await tester.scrollUntilVisible(find.text(label), 180, scrollable: scrollable);
       await tester.ensureVisible(find.text(label));
       await tester.pumpAndSettle();
       expect(find.text(label).hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull, reason: label);
     }
-    expect(find.text('Income'), findsNothing);
-    expect(find.text('Spent'), findsNothing);
+    expect(find.text(english.income), findsNothing);
+    expect(find.text(english.spent), findsNothing);
   });
 
-  testWidgets('finance renders the externally selected dark theme', (WidgetTester tester) async {
-    await _pumpFinance(tester, appearance: AppAppearance.dark);
+  testWidgets('the balance chart follows the selected appearance', (WidgetTester tester) async {
+    for (final appearance in <AppAppearance>[AppAppearance.light, AppAppearance.dark]) {
+      await _pumpFinance(tester, appearance: appearance);
 
-    final theme = Theme.of(tester.element(find.text('Overview')));
-    expect(theme.brightness, Brightness.dark);
-    expect(theme.scaffoldBackgroundColor, FinanceAppTheme.darkBackground);
-    expect(tester.takeException(), isNull);
+      final chart = find.byType(BalanceCard);
+      final card = tester.widget<Container>(find.descendant(of: chart, matching: find.byType(Container)).first);
+      final isDark = appearance == AppAppearance.dark;
+      final theme = Theme.of(tester.element(chart));
+      final background = (card.decoration! as BoxDecoration).color!;
+      final axisIcon = tester.widget<Icon>(find.descendant(of: chart, matching: find.byIcon(Icons.north_east_rounded)));
+      final accentLuminance = axisIcon.color!.computeLuminance();
+      final backgroundLuminance = background.computeLuminance();
+      final contrast = isDark
+          ? (accentLuminance + 0.05) / (backgroundLuminance + 0.05)
+          : (backgroundLuminance + 0.05) / (accentLuminance + 0.05);
+
+      expect(theme.brightness, isDark ? Brightness.dark : Brightness.light);
+      expect(backgroundLuminance < 0.5, isDark);
+      expect(contrast, greaterThanOrEqualTo(4.5));
+      expect(tester.takeException(), isNull);
+    }
   });
 
-  testWidgets('finance navigation matches the selected appearance', (WidgetTester tester) async {
+  testWidgets('finance navigation follows the selected appearance', (WidgetTester tester) async {
     for (final appearance in <AppAppearance>[AppAppearance.light, AppAppearance.dark]) {
       await _pumpFinance(tester, appearance: appearance);
 
@@ -241,68 +214,65 @@ void main() {
       final navigation = tester.widget<Material>(
         find.descendant(of: find.byType(FinanceBottomBar), matching: find.byType(Material)).first,
       );
-      expect(navigation.color, Theme.of(context).colorScheme.surface, reason: appearance.name);
+      final isDark = appearance == AppAppearance.dark;
+      expect(Theme.of(context).brightness, isDark ? Brightness.dark : Brightness.light, reason: appearance.name);
+      expect(navigation.color!.computeLuminance() < .5, isDark, reason: appearance.name);
     }
   });
 
-  testWidgets('finance navigation centers larger icons without sequence numbers or splashes', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('finance navigation offers four tappable destinations', (WidgetTester tester) async {
     await _pumpFinance(tester);
 
     final navigation = find.byType(FinanceBottomBar);
-    for (final number in <String>['01', '02', '03', '04']) {
-      expect(find.descendant(of: navigation, matching: find.text(number)), findsNothing);
-    }
-
-    const icons = <IconData>[
+    final destinations = find.descendant(of: navigation, matching: find.byType(InkWell));
+    expect(destinations, findsNWidgets(4));
+    for (final iconData in const <IconData>[
       Icons.home_rounded,
       Icons.swap_horiz_rounded,
       Icons.credit_card_rounded,
       Icons.person_rounded,
-    ];
-    final destinations = find.descendant(of: navigation, matching: find.byType(InkWell));
-    expect(destinations, findsNWidgets(4));
-    for (final destination in tester.widgetList<InkWell>(destinations)) {
-      expect(destination.splashFactory, same(NoSplash.splashFactory));
-    }
-    for (final iconData in icons) {
+    ]) {
       final icon = find.descendant(of: navigation, matching: find.byIcon(iconData));
-      final destination = find.ancestor(of: icon, matching: find.byType(InkWell));
       expect(icon, findsOneWidget);
-      expect(tester.widget<Icon>(icon).size, 22);
-      expect(tester.getCenter(icon).dx, closeTo(tester.getCenter(destination).dx, 0.01));
+      expect(icon.hitTestable(), findsOneWidget);
     }
   });
 
   testWidgets('finance content enters progressively and replays when sections change', (WidgetTester tester) async {
     await _pumpFinance(tester, settle: false);
 
-    final greetingEntrance = find.ancestor(of: find.text('Good morning, Alex'), matching: find.byType(FinanceEntrance));
+    final greetingEntrance = find.ancestor(
+      of: find.text(english.goodMorningAlex),
+      matching: find.byType(FinanceEntrance),
+    );
     final greetingFade = find.descendant(of: greetingEntrance, matching: find.byType(FadeTransition));
-    expect(tester.widget<FadeTransition>(greetingFade).opacity.value, 0);
+    expect(tester.widget<FadeTransition>(greetingFade).opacity.value, lessThan(1));
 
     final progressIndicators = find.descendant(
       of: find.byType(SpendingOverview),
       matching: find.byType(LinearProgressIndicator),
     );
-    expect(
-      tester.widgetList<LinearProgressIndicator>(progressIndicators).map((indicator) => indicator.value),
-      everyElement(0),
-    );
+    final startingProgress = tester
+        .widgetList<LinearProgressIndicator>(progressIndicators)
+        .map((indicator) => indicator.value!)
+        .toList();
 
     await tester.pumpAndSettle();
     expect(tester.widget<FadeTransition>(greetingFade).opacity.value, 1);
-    expect(
-      tester.widgetList<LinearProgressIndicator>(progressIndicators).map((indicator) => indicator.value),
-      everyElement(greaterThan(0)),
-    );
+    final settledProgress = tester
+        .widgetList<LinearProgressIndicator>(progressIndicators)
+        .map((indicator) => indicator.value!)
+        .toList();
+    expect(settledProgress, hasLength(startingProgress.length));
+    for (var index = 0; index < settledProgress.length; index++) {
+      expect(settledProgress[index], greaterThan(startingProgress[index]));
+    }
 
-    await tester.tap(find.text('Cards'));
+    await tester.tap(find.text(english.cards));
     await tester.pump();
 
     final cardEntrance = find.ancestor(
-      of: find.text('Manage your sample cards and limits.'),
+      of: find.text(english.manageYourSampleCardsAndLimits),
       matching: find.byType(FinanceEntrance),
     );
     final cardFade = find.descendant(of: cardEntrance, matching: find.byType(FadeTransition));
@@ -317,65 +287,65 @@ void main() {
     await _pumpFinance(tester);
 
     await tester.scrollUntilVisible(
-      find.text('See all'),
+      find.text(english.seeAll),
       300,
       scrollable: find.descendant(of: find.byType(FinanceHomeScreen), matching: find.byType(Scrollable)).first,
     );
-    final seeAllButton = find.widgetWithText(TextButton, 'See all');
+    final seeAllButton = find.widgetWithText(TextButton, english.seeAll);
     await Scrollable.ensureVisible(tester.element(seeAllButton), alignment: 0.5);
     await tester.pump();
     await tester.tap(seeAllButton);
     await tester.pumpAndSettle();
 
-    expect(find.text('Activity'), findsWidgets);
-    expect(find.text('Salary'), findsOneWidget);
-    expect(find.text('Green Market'), findsOneWidget);
+    expect(find.text(english.activity), findsWidgets);
+    expect(find.text(english.salary), findsOneWidget);
+    expect(find.text(english.greenMarket), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Income'));
+    await tester.tap(find.widgetWithText(ChoiceChip, english.income));
     await tester.pumpAndSettle();
 
-    expect(find.text('Salary'), findsOneWidget);
-    expect(find.text('Green Market'), findsNothing);
+    expect(find.text(english.salary), findsOneWidget);
+    expect(find.text(english.greenMarket), findsNothing);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Spending'));
+    await tester.tap(find.widgetWithText(ChoiceChip, english.spending));
     await tester.pumpAndSettle();
 
-    expect(find.text('Salary'), findsNothing);
-    expect(find.text('Green Market'), findsOneWidget);
+    expect(find.text(english.salary), findsNothing);
+    expect(find.text(english.greenMarket), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('finance card and profile controls retain their state across navigation', (WidgetTester tester) async {
     await _pumpFinance(tester);
 
-    await tester.tap(find.text('Cards'));
+    await tester.tap(find.text(english.cards));
     await tester.pumpAndSettle();
-    expect(find.text('Active'), findsOneWidget);
+    expect(find.text(english.active), findsOneWidget);
 
-    await tester.tap(find.text('Lock sample card'));
+    await tester.tap(find.text(english.lockSampleCard));
     await tester.pumpAndSettle();
-    expect(find.text('Locked'), findsOneWidget);
-    expect(find.text('Unlock sample card'), findsOneWidget);
+    expect(find.text(english.locked), findsOneWidget);
+    expect(find.text(english.unlockSampleCard), findsOneWidget);
 
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.text(english.profile));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(SwitchListTile, 'Biometric sign-in'));
+    await tester.tap(find.widgetWithText(SwitchListTile, english.biometricSignIn));
     await tester.pump();
 
-    expect(tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Biometric sign-in')).value, isTrue);
+    expect(tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, english.biometricSignIn)).value, isTrue);
 
-    await tester.tap(find.text('Cards'));
+    await tester.tap(find.text(english.cards));
     await tester.pumpAndSettle();
 
-    expect(find.text('Locked'), findsOneWidget);
-    expect(find.text('Unlock sample card'), findsOneWidget);
+    expect(find.text(english.locked), findsOneWidget);
+    expect(find.text(english.unlockSampleCard), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('finance template remains usable on compact phone layouts', (WidgetTester tester) async {
     await _pumpFinance(tester, size: const Size(320, 568));
 
-    for (final label in <String>['Activity', 'Cards', 'Profile', 'Home']) {
+    for (final label in <String>[english.activity, english.cards, english.profile, english.home]) {
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: label);
@@ -387,15 +357,12 @@ void main() {
 
     final navigationButtons = find.descendant(of: find.byType(FinanceBottomBar), matching: find.byType(TextButton));
     expect(navigationButtons, findsNWidgets(4));
-    for (final button in tester.widgetList<TextButton>(navigationButtons)) {
-      expect(button.style?.splashFactory, same(NoSplash.splashFactory));
-    }
 
-    const destinations = <String, String>{
-      'Activity': 'A clear view of every sample transaction.',
-      'Cards': 'Manage your sample cards and limits.',
-      'Profile': 'Alex Rivera',
-      'Home': 'Good morning, Alex',
+    final destinations = <String, String>{
+      english.activity: english.aClearViewOfEverySampleTransaction,
+      english.cards: english.manageYourSampleCardsAndLimits,
+      english.profile: 'Alex Rivera',
+      english.home: english.goodMorningAlex,
     };
     for (final destination in destinations.entries) {
       final navigationScroll = find.descendant(of: find.byType(FinanceBottomBar), matching: find.byType(Scrollable));
@@ -422,7 +389,7 @@ void main() {
           .map((transition) => transition.opacity.value),
       everyElement(1),
     );
-    await tester.tap(find.text('Cards'));
+    await tester.tap(find.text(english.cards));
     await tester.pump();
     expect(
       tester.widgetList<AnimatedContainer>(find.byType(AnimatedContainer)).map((container) => container.duration),

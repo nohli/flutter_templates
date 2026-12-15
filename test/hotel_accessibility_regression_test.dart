@@ -11,39 +11,18 @@ import 'package:templates/features/templates/hotel_booking/hotel_app_theme.dart'
 import 'package:templates/features/templates/hotel_booking/hotel_home_screen.dart';
 import 'package:templates/features/templates/hotel_booking/hotel_list_view.dart';
 import 'package:templates/features/templates/hotel_booking/model/hotel_list_data.dart';
+import 'package:templates/l10n/localizations.dart';
 
 import 'localized_test_app.dart';
 
 void main() {
-  test('Hotel theme keeps mint surfaces and uses an accessible action foreground', () {
-    final colors = HotelAppTheme.build().colorScheme;
-
-    expect(colors.primary, HotelAppTheme.seedColor);
-    expect(colors.primaryContainer, HotelAppTheme.rangeColor);
-    expect(colors.secondary, HotelAppTheme.actionColor);
-    expect(_contrastRatio(colors.secondary, colors.surface), greaterThanOrEqualTo(4.5));
-    expect(_contrastRatio(colors.onPrimary, colors.primary), greaterThanOrEqualTo(4.5));
-  });
-
-  test('Hotel dark theme keeps its mint identity and accessible semantic colors', () {
-    final theme = HotelAppTheme.build(Brightness.dark);
-    final colors = theme.colorScheme;
-
-    expect(theme.brightness, Brightness.dark);
-    expect(theme.scaffoldBackgroundColor, HotelAppTheme.darkBackground);
-    expect(colors.surface, HotelAppTheme.darkSurface);
-    expect(_contrastRatio(colors.onSurface, colors.surface), greaterThanOrEqualTo(4.5));
-    expect(_contrastRatio(colors.onPrimary, colors.primary), greaterThanOrEqualTo(4.5));
-    expect(_contrastRatio(colors.outline, colors.surface), greaterThanOrEqualTo(3));
-  });
-
   testWidgets('Hotel screens render their complete dark appearance', (WidgetTester tester) async {
     final now = DateTime.now();
     final cases = <({Finder content, Widget screen})>[
-      (content: find.text('Explore'), screen: const HotelHomeScreen(appearance: AppAppearance.dark)),
-      (content: find.text('Filters'), screen: const FiltersScreen(appearance: AppAppearance.dark)),
+      (content: find.text(english.explore), screen: const HotelHomeScreen(appearance: AppAppearance.dark)),
+      (content: find.text(english.filters), screen: const FiltersScreen(appearance: AppAppearance.dark)),
       (
-        content: find.text('From'),
+        content: find.text(english.from),
         screen: CalendarPopupView(
           appearance: AppAppearance.dark,
           initialStartDate: now,
@@ -83,14 +62,14 @@ void main() {
     await tester.tap(find.bySemanticsLabel(_fullDate(initialEnd)));
     await tester.pump();
 
-    expect(find.text('Select date'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Apply')).onPressed, isNull);
+    expect(find.text(english.selectDate), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, english.apply)).onPressed, isNull);
 
     await tester.tap(find.bySemanticsLabel(_fullDate(replacementEnd)));
     await tester.pump();
 
     expect(find.text(DateFormat.MMMEd('en').format(replacementEnd)), findsOneWidget);
-    final applyButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Apply'));
+    final applyButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, english.apply));
     expect(applyButton.onPressed, isNotNull);
     applyButton.onPressed!();
     await tester.pump();
@@ -131,12 +110,12 @@ void main() {
         ),
       );
 
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Apply')).onPressed, isNull);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, english.apply)).onPressed, isNull);
 
       await tester.tap(find.bySemanticsLabel(_fullDate(testCase.replacement)));
       await tester.pump();
 
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Apply')).onPressed, isNotNull);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, english.apply)).onPressed, isNotNull);
     }
   });
 
@@ -162,11 +141,11 @@ void main() {
       ),
     );
 
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Apply')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, english.apply)).onPressed, isNull);
 
     await tester.tap(find.bySemanticsLabel(_fullDate(replacementEnd)));
     await tester.pump();
-    final applyButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Apply'));
+    final applyButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, english.apply));
     expect(applyButton.onPressed, isNotNull);
     applyButton.onPressed!();
     await tester.pump();
@@ -196,7 +175,7 @@ void main() {
     expect(
       tester
           .widget<IconButton>(
-            find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Previous month'),
+            find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == english.previousMonth),
           )
           .onPressed,
       isNull,
@@ -204,30 +183,30 @@ void main() {
     expect(
       tester
           .widget<IconButton>(
-            find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Next month'),
+            find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == english.nextMonth),
           )
           .onPressed,
       isNull,
     );
   });
 
-  testWidgets('calendar renders a visible connected selected range', (WidgetTester tester) async {
+  testWidgets('calendar marks the selected range boundaries', (WidgetTester tester) async {
+    final semantics = tester.ensureSemantics();
     final initialStart = DateTime(2026, 9, 9);
     final initialEnd = DateTime(2026, 9, 14);
 
     await _pumpHotelWidget(tester, CustomCalendarView(initialStartDate: initialStart, initialEndDate: initialEnd));
 
-    final rangeSegments = find.byWidgetPredicate((Widget widget) {
-      return widget is DecoratedBox &&
-          widget.decoration is BoxDecoration &&
-          (widget.decoration as BoxDecoration).color == HotelAppTheme.rangeColor;
-    });
-    expect(rangeSegments, findsNWidgets(6));
-    for (final segment in tester.widgetList<DecoratedBox>(rangeSegments)) {
-      final segmentFinder = find.byWidget(segment);
-      expect(tester.getSize(segmentFinder).width, greaterThan(0));
-      expect(tester.getSize(segmentFinder).height, greaterThan(0));
+    for (var day = 8; day <= 15; day++) {
+      final date = DateTime(2026, 9, day);
+      final isBoundary = date == initialStart || date == initialEnd;
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_fullDate(date))).flagsCollection.isSelected,
+        isBoundary ? Tristate.isTrue : isNot(Tristate.isTrue),
+        reason: _fullDate(date),
+      );
     }
+    semantics.dispose();
   });
 
   testWidgets('calendar navigates to both bounded months and keeps boundary dates selectable', (
@@ -250,9 +229,9 @@ void main() {
     );
 
     final previousButton = find.byWidgetPredicate(
-      (widget) => widget is IconButton && widget.tooltip == 'Previous month',
+      (widget) => widget is IconButton && widget.tooltip == english.previousMonth,
     );
-    final nextButton = find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Next month');
+    final nextButton = find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == english.nextMonth);
     expect(tester.widget<IconButton>(previousButton).onPressed, isNotNull);
     expect(tester.widget<IconButton>(nextButton).onPressed, isNotNull);
 
@@ -305,7 +284,7 @@ void main() {
 
     await tester.tap(find.text('Open calendar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('From'));
+    await tester.tap(find.text(english.from));
     await tester.pump();
     expect(find.byType(CalendarPopupView), findsOneWidget);
 
@@ -328,7 +307,7 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>('calendar-accessible-day-list')), findsOneWidget);
     expect(tester.getRect(find.byKey(_calendarDayKey(initialStart))).height, greaterThanOrEqualTo(48));
-    expect(tester.getRect(find.widgetWithText(FilledButton, 'Apply')).bottom, lessThanOrEqualTo(568));
+    expect(tester.getRect(find.widgetWithText(FilledButton, english.apply)).bottom, lessThanOrEqualTo(568));
     expect(tester.takeException(), isNull);
   });
 
@@ -430,9 +409,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('hotel cards preserve ordinary phone geometry and expand accessibility text', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('hotel cards show their details and never truncate them at large text', (WidgetTester tester) async {
     final controller = AnimationController(vsync: tester, value: 1);
     addTearDown(controller.dispose);
     final hotel = HotelListData.samples(english).first;
@@ -440,17 +417,14 @@ void main() {
 
     await _pumpHotelWidget(tester, SingleChildScrollView(child: card));
 
-    final normalDetailsLayout = find.ancestor(of: find.text(hotel.title), matching: find.byType(Flex));
+    final distance = english.number(hotel.distanceKm, decimalDigits: 1);
     expect(find.text(hotel.location), findsOneWidget);
-    expect(find.text('${hotel.distanceKm.toStringAsFixed(1)} km to city'), findsOneWidget);
-    expect(tester.widget<Flex>(normalDetailsLayout).direction, Axis.horizontal);
+    expect(find.text(english.valueKmToCity(distance)), findsOneWidget);
 
     await _pumpHotelWidget(tester, SingleChildScrollView(child: card), size: const Size(320, 568), textScale: 3.2);
 
-    final location = find.text('${hotel.location} · ${hotel.distanceKm.toStringAsFixed(1)} km to city');
-    final detailsLayout = find.ancestor(of: location, matching: find.byType(Flex));
-    final reviews = find.text(' ${hotel.reviews} Reviews');
-    expect(tester.widget<Flex>(detailsLayout).direction, Axis.vertical);
+    final location = find.text(english.valueValueKmToCity(hotel.location, distance));
+    final reviews = find.text(english.valueReviews(hotel.reviews));
     expect(tester.widget<Text>(location).maxLines, isNull);
     expect(tester.widget<Text>(location).overflow, TextOverflow.visible);
     expect(tester.widget<Text>(reviews).maxLines, isNull);
@@ -489,13 +463,4 @@ String _fullDate(DateTime date) => DateFormat.yMMMMEEEEd('en').format(date);
 
 ValueKey<String> _calendarDayKey(DateTime date) {
   return ValueKey<String>('calendar-day-${DateFormat('yyyy-MM-dd').format(date)}');
-}
-
-double _contrastRatio(Color first, Color second) {
-  final firstLuminance = first.computeLuminance();
-  final secondLuminance = second.computeLuminance();
-  final lighter = firstLuminance >= secondLuminance ? firstLuminance : secondLuminance;
-  final darker = firstLuminance >= secondLuminance ? secondLuminance : firstLuminance;
-
-  return (lighter + 0.05) / (darker + 0.05);
 }

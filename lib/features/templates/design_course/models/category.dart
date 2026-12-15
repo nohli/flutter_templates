@@ -21,6 +21,31 @@ class Category {
 
   String accessibilityLabel(AppLocalizations l10n) => l10n.courseAccessibility(title, lessonLabel(l10n), rating, money);
 
+  static List<Category> matchingQuery(List<Category> courses, {required String query, required String language}) {
+    final key = _searchKey(query, language);
+
+    return courses
+        .where((course) => key.isEmpty || _searchKey(course.title, language).contains(key))
+        .toList(growable: false);
+  }
+
+  static String _searchKey(String value, String language) {
+    final isTurkish = language == 'tr';
+    final text = isTurkish ? value.replaceAll('I', 'ı').replaceAll('İ', 'i') : value;
+    final key = text.toLowerCase();
+    final isGreek = language == 'el';
+
+    if (isGreek) {
+      // Fold final sigma and Greek accents for uppercase searches
+      const variants = 'άέήίόύώΐΰς';
+      const folded = 'αεηιουωϊϋσ';
+
+      return key.replaceAllMapped(RegExp('[$variants]'), (match) => folded[variants.indexOf(match[0]!)]);
+    }
+
+    return key;
+  }
+
   static List<Category> categoryList(AppLocalizations l10n) => <Category>[
     Category(
       id: 'user-interface-design',

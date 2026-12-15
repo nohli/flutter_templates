@@ -78,6 +78,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the training header leaves the program title visible on a narrow phone', (WidgetTester tester) async {
+    await _pumpFitnessScreen(
+      tester,
+      const FitnessAppHomeScreen(),
+      size: const Size(320, 640),
+      disableAnimations: true,
+      wrapWithTheme: false,
+    );
+
+    await tester.tap(find.bySemanticsLabel(english.training).first);
+    await tester.pump();
+
+    final heading = find.text(english.training);
+    final program = find.text(english.yourProgram);
+    expect(program.hitTestable(), findsOneWidget);
+    expect(tester.getRect(heading).bottom, lessThan(tester.getRect(program).top));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('fitness section header follows the shared scroll states', (WidgetTester tester) async {
     final controller = AnimationController(vsync: tester, value: 1);
     addTearDown(controller.dispose);

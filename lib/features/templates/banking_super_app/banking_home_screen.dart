@@ -188,7 +188,7 @@ class _BenefitsHub extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Container(
-          height: 230,
+          constraints: const BoxConstraints(minHeight: 230),
           padding: const EdgeInsets.all(24),
           decoration: const BoxDecoration(
             color: BankingAppTheme.acid,
@@ -200,6 +200,7 @@ class _BenefitsHub extends StatelessWidget {
             ),
           ),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
@@ -211,12 +212,16 @@ class _BenefitsHub extends StatelessWidget {
                   letterSpacing: 1,
                 ),
               ),
-              const Spacer(),
-              const Icon(Icons.flight_takeoff_rounded, color: Color(0xFF263000), size: 56),
-              const SizedBox(height: 16),
-              Text(
-                context.l10n.turnEverydaySpendingIntoYourNextTrip,
-                style: const TextStyle(color: Color(0xFF263000), fontSize: 24, fontWeight: FontWeight.w800),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Icon(Icons.flight_takeoff_rounded, color: Color(0xFF263000), size: 56),
+                  const SizedBox(height: 16),
+                  Text(
+                    context.l10n.turnEverydaySpendingIntoYourNextTrip,
+                    style: const TextStyle(color: Color(0xFF263000), fontSize: 24, fontWeight: FontWeight.w800),
+                  ),
+                ],
               ),
             ],
           ),

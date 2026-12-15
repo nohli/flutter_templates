@@ -71,6 +71,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the banking Benefits card shows its full description on a narrow phone', (WidgetTester tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LocalizedTestApp(home: BankingHomeScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(english.benefits));
+    await tester.pumpAndSettle();
+
+    expect(find.text(english.weekendEscape).hitTestable(), findsOneWidget);
+    expect(find.text(english.turnEverydaySpendingIntoYourNextTrip).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('banking transfer stays usable above the keyboard', (WidgetTester tester) async {
     tester.view
       ..devicePixelRatio = 1

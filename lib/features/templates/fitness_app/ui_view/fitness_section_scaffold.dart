@@ -16,6 +16,15 @@ class FitnessSectionScaffold extends StatefulWidget {
 }
 
 class _FitnessSectionScaffoldState extends State<FitnessSectionScaffold> {
+  static const _headerSide = 16.0;
+  static const _itemInset = 8.0;
+  static const _titleStyle = TextStyle(
+    fontFamily: FitnessAppTheme.fontName,
+    fontWeight: FontWeight.w700,
+    fontSize: 28,
+    letterSpacing: 1.2,
+  );
+
   final _scrollController = ScrollController();
   var _headerOpacity = 0.0;
 
@@ -43,23 +52,41 @@ class _FitnessSectionScaffoldState extends State<FitnessSectionScaffold> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final stackHeader = MediaQuery.textScalerOf(context).scale(1) >= 2;
 
-    return PrimaryScrollController(
-      controller: _scrollController,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: stackHeader
-            ? _buildStackedList(colors)
-            : Stack(
-                children: <Widget>[
-                  _buildMainList(),
-                  _buildHeader(colors, stackHeader: false),
-                  SizedBox(height: MediaQuery.paddingOf(context).bottom),
-                ],
-              ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final hasLargeText = MediaQuery.textScalerOf(context).scale(1) >= 2;
+        final stackHeader = hasLargeText || _needsStackedHeader(constraints.maxWidth);
+
+        return PrimaryScrollController(
+          controller: _scrollController,
+          child: Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            body: stackHeader
+                ? _buildStackedList(colors)
+                : Stack(
+                    children: <Widget>[
+                      _buildMainList(),
+                      _buildHeader(colors, stackHeader: false),
+                      SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                    ],
+                  ),
+          ),
+        );
+      },
     );
+  }
+
+  bool _needsStackedHeader(double availableWidth) {
+    final title = TextPainter(
+      text: TextSpan(text: widget.title, style: _titleStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final requiredWidth = title.width + SampleDateHeader.singleLineWidth(context) + 2 * _headerSide + 4 * _itemInset;
+    title.dispose();
+
+    return requiredWidth > availableWidth;
   }
 
   Widget _buildMainList() {
@@ -114,8 +141,8 @@ class _FitnessSectionScaffoldState extends State<FitnessSectionScaffold> {
                   SizedBox(height: MediaQuery.paddingOf(context).top),
                   Padding(
                     padding: EdgeInsets.only(
-                      left: 16,
-                      right: 16,
+                      left: _headerSide,
+                      right: _headerSide,
                       top: 16 - 8 * _headerOpacity,
                       bottom: 12 - 8 * _headerOpacity,
                     ),
@@ -125,7 +152,11 @@ class _FitnessSectionScaffoldState extends State<FitnessSectionScaffold> {
                       children: <Widget>[
                         if (stackHeader) _buildTitle(colors) else Expanded(child: _buildTitle(colors)),
                         Padding(
-                          padding: EdgeInsets.only(left: 8, right: 8, top: stackHeader ? 8 : 0),
+                          padding: EdgeInsets.only(
+                            left: _itemInset,
+                            right: _itemInset,
+                            top: stackHeader ? _itemInset : 0,
+                          ),
                           child: const SampleDateHeader(),
                         ),
                       ],
@@ -142,17 +173,11 @@ class _FitnessSectionScaffoldState extends State<FitnessSectionScaffold> {
 
   Widget _buildTitle(ColorScheme colors) {
     return Padding(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(_itemInset),
       child: Text(
         widget.title,
         textAlign: TextAlign.left,
-        style: TextStyle(
-          fontFamily: FitnessAppTheme.fontName,
-          fontWeight: FontWeight.w700,
-          fontSize: 28 - 6 * _headerOpacity,
-          letterSpacing: 1.2,
-          color: colors.onSurface,
-        ),
+        style: _titleStyle.copyWith(fontSize: _titleStyle.fontSize! - 6 * _headerOpacity, color: colors.onSurface),
       ),
     );
   }

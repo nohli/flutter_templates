@@ -98,13 +98,14 @@ void main() {
       final semantics = find.bySemanticsLabel;
       Finder key(String value) => find.byKey(ValueKey<String>(value));
 
-      Future<void> ready(Finder target) async {
+      Future<void> ready(Finder target, {bool mustBeVisible = true}) async {
         final timer = Stopwatch()..start();
+        final match = mustBeVisible ? target.hitTestable() : target;
         while (timer.elapsed < const Duration(seconds: 12)) {
           await tester.pump();
-          final visible = target.hitTestable();
-          if (visible.evaluate().isNotEmpty) {
-            final route = ModalRoute.of(visible.evaluate().first);
+          final elements = match.evaluate();
+          if (elements.isNotEmpty) {
+            final route = ModalRoute.of(elements.first);
             if (route == null || (route.isCurrent && (route.animation?.isCompleted ?? true))) return;
           }
         }
@@ -169,8 +170,11 @@ void main() {
             ),
           );
           if (name == 'fitness-diary') {
-            // All meal cards share a separate entrance controller
-            await ready(find.byWidgetPredicate((widget) => widget is MealsView && widget.animation.isCompleted));
+            // The meal cards can be below the viewport on short screens
+            await ready(
+              find.byWidgetPredicate((widget) => widget is MealsView && widget.animation.isCompleted),
+              mustBeVisible: false,
+            );
           }
         } else {
           await settleTransitions();
@@ -336,11 +340,15 @@ void main() {
             await shot('course-empty-search', text(l10n.noSampleCoursesMatchYourSearch));
           case TemplateGalleryDestination.personalFinance:
             await shot('finance', text(l10n.moneyAndCryptoTogether));
-            await visit(
-              'finance-preview',
-              semantics(l10n.send),
-              text(l10n.valueIsShownAsAnInterfacePreview(l10n.send)),
-            );
+            final send = semantics(l10n.send);
+            starting('finance-preview');
+            final isSendOffscreen = send.hitTestable().evaluate().isEmpty;
+            if (isSendOffscreen) {
+              final overview = find.byKey(const PageStorageKey<String>('finance-overview'));
+              final overviewScroll = find.descendant(of: overview, matching: find.byType(Scrollable));
+              await tester.scrollUntilVisible(send, 200, scrollable: overviewScroll);
+            }
+            await visit('finance-preview', send, text(l10n.valueIsShownAsAnInterfacePreview(l10n.send)));
             for (final (name, tab, heading) in [
               ('activity', l10n.activity, l10n.aClearViewOfEverySampleTransaction),
               ('cards', l10n.cards, l10n.manageYourSampleCardsAndLimits),

@@ -89,7 +89,9 @@ jobs:
         with:
           model: 'iPhone 17'
       - name: Test
-        run: flutter test integration_test --reporter expanded --verbose -d "${{ steps.simulator.outputs.udid }}"
+        env:
+          SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+        run: bash scripts/test_ios.sh integration_test --reporter expanded --verbose -d "$SIMULATOR_UDID"
 
   web:
     name: Web
